@@ -22,6 +22,7 @@ import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
 import { innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 
 function blankAct(): ActData {
   return {
@@ -37,7 +38,22 @@ function blankAct(): ActData {
 
 export function ActPage() {
   usePageSeo(pages.akt)
-  const [data, setData] = useState<ActData>(() => loadDraft<ActData>('actDraft') ?? blankAct())
+  const [prefill] = useState(() => readPrefill())
+  const [data, setData] = useState<ActData>(() => {
+    const base = loadDraft<ActData>('actDraft') ?? blankAct()
+    if (!hasPrefill(prefill)) return base
+    const first = base.items[0] ?? emptyItem()
+    const updated = {
+      ...first,
+      name: prefill.service ?? first.name,
+      ...(prefill.amount !== undefined ? { quantity: 1, price: prefill.amount } : {}),
+    }
+    const items = prefill.amount !== undefined ? [updated] : [updated, ...base.items.slice(1)]
+    return { ...base, items }
+  })
+  useEffect(() => {
+    if (hasPrefill(prefill)) clearPrefillParams()
+  }, [prefill])
   const [busy, setBusy] = useState(false)
   const lastInvoice = loadLastInvoice()
   const total = useMemo(() => itemsTotal(data.items), [data.items])

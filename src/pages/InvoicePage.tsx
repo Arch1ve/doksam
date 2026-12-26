@@ -25,6 +25,7 @@ import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
 import { accountHint, bikHint, innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 
 function blankInvoice(): InvoiceData {
   return {
@@ -39,7 +40,23 @@ function blankInvoice(): InvoiceData {
 
 export function InvoicePage() {
   usePageSeo(pages.schet)
-  const [data, setData] = useState<InvoiceData>(() => loadDraft<InvoiceData>('invoiceDraft') ?? blankInvoice())
+  const [prefill] = useState(() => readPrefill())
+  const [data, setData] = useState<InvoiceData>(() => {
+    const base = loadDraft<InvoiceData>('invoiceDraft') ?? blankInvoice()
+    if (!hasPrefill(prefill)) return base
+    const first = base.items[0] ?? emptyItem()
+    const updated = {
+      ...first,
+      name: prefill.service ?? first.name,
+      ...(prefill.amount !== undefined ? { quantity: 1, price: prefill.amount } : {}),
+    }
+    // Сумма из калькулятора НПД должна стать итогом счёта, поэтому оставляем одну позицию.
+    const items = prefill.amount !== undefined ? [updated] : [updated, ...base.items.slice(1)]
+    return { ...base, items }
+  })
+  useEffect(() => {
+    if (hasPrefill(prefill)) clearPrefillParams()
+  }, [prefill])
   const [clients, setClients] = useState<Counterparty[]>(() => loadClients())
   const [busy, setBusy] = useState(false)
   const [qrUrl, setQrUrl] = useState('')
@@ -96,6 +113,13 @@ export function InvoicePage() {
   return (
     <>
       <h1>Счёт на оплату</h1>
+      {hasPrefill(prefill) ? (
+        <p className="notice prefill-note no-print">
+          {prefill.amount !== undefined
+            ? `Сумма ${formatMoney(prefill.amount)} ₽ подставлена в первую позицию. Проверьте наименование услуги и реквизиты.`
+            : 'Наименование услуги подставлено в первую позицию. Укажите сумму и проверьте реквизиты.'}
+        </p>
+      ) : null}
       <p className="lead">
         Соберите счёт для заказчика: реквизиты самозанятого или ИП, позиции, сумма прописью и QR-код для
         банковского приложения. PDF скачивается сразу, без кабинета и без отправки данных.

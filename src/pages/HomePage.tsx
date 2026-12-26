@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Faq } from '../components/Faq'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { pages } from '../seo'
+import { professions } from '../content/professions'
 
 const tools = [
   {
@@ -20,6 +21,11 @@ const tools = [
     text: 'Стороны, предмет, сроки, оплата и обязательный пункт про чек из «Мой налог».',
   },
   {
+    to: '/kalkulyator-npd',
+    title: 'Калькулятор налога НПД',
+    text: 'Налог 4% или 6% с вычетом 10 000 ₽, сумма на руки и расчёт суммы счёта под нужную сумму «на руки».',
+  },
+  {
     to: '/raspiska',
     title: 'Расписка',
     text: 'Подтверждение получения денег: сумма прописью, назначение, дата и город.',
@@ -34,7 +40,7 @@ export function HomePage() {
       <section className="hero">
         <h1>Документы для самозанятых — сразу в PDF</h1>
         <p className="lead">
-          ДокМастер помогает быстро собрать счёт, акт, договор и расписку. Без регистрации, без рекламы и без
+          ДокСам помогает быстро собрать счёт, акт, договор и расписку и посчитать налог НПД. Без регистрации, без рекламы и без
           отправки реквизитов на сервер. Всё считается в браузере: сумма прописью, проверка ИНН и БИК, живое
           превью листа A4.
         </p>
@@ -50,10 +56,13 @@ export function HomePage() {
           <Link className="btn-secondary" to="/akt">
             Сделать акт
           </Link>
+          <Link className="btn-secondary" to="/kalkulyator-npd">
+            Посчитать налог НПД
+          </Link>
         </div>
       </section>
 
-      <section className="grid-4">
+      <section className="grid-tools">
         {tools.map((tool) => (
           <article className="card" key={tool.to}>
             <h2>{tool.title}</h2>
@@ -63,6 +72,22 @@ export function HomePage() {
             </Link>
           </article>
         ))}
+      </section>
+
+      <section className="professions">
+        <h2>По профессиям</h2>
+        <p className="prose">
+          Какие документы нужны именно вам, как формулировать услуги в счёте и акте и какую ставку налога
+          применять — короткие разборы для разных профессий.
+        </p>
+        <div className="grid-professions">
+          {professions.map((profession) => (
+            <Link className="card profession-card" key={profession.slug} to={`/${profession.slug}/`}>
+              <h3>{profession.h1}</h3>
+              <span>Читать разбор →</span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section className="faq">

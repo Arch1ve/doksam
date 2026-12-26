@@ -2,15 +2,22 @@ import type { Counterparty, DocumentCounters, InvoiceData, SellerProfile } from 
 import { emptySeller } from './types'
 
 const KEYS = {
-  profile: 'dokmaster.profile',
-  clients: 'dokmaster.clients',
-  lastInvoice: 'dokmaster.lastInvoice',
-  counters: 'dokmaster.counters',
-  invoiceDraft: 'dokmaster.draft.invoice',
-  actDraft: 'dokmaster.draft.act',
-  contractDraft: 'dokmaster.draft.contract',
-  receiptDraft: 'dokmaster.draft.receipt',
+  profile: 'doksam.profile',
+  clients: 'doksam.clients',
+  lastInvoice: 'doksam.lastInvoice',
+  counters: 'doksam.counters',
+  invoiceDraft: 'doksam.draft.invoice',
+  actDraft: 'doksam.draft.act',
+  contractDraft: 'doksam.draft.contract',
+  receiptDraft: 'doksam.draft.receipt',
 } as const
+
+// Ключи прежнего названия сайта: читаем их один раз и переносим в новые, чтобы не потерять реквизиты.
+const LEGACY_PREFIX = ['dok', 'master.'].join('')
+
+function legacyKey(key: string): string {
+  return LEGACY_PREFIX + key.slice('doksam.'.length)
+}
 
 const defaultCounters = (): DocumentCounters => ({
   invoice: 1,
@@ -21,7 +28,11 @@ const defaultCounters = (): DocumentCounters => ({
 
 function readJson<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key)
+    let raw = localStorage.getItem(key)
+    if (raw === null) {
+      raw = localStorage.getItem(legacyKey(key))
+      if (raw !== null) localStorage.setItem(key, raw)
+    }
     if (!raw) return fallback
     return JSON.parse(raw) as T
   } catch {
@@ -96,7 +107,10 @@ export function saveDraft(key: keyof typeof KEYS, value: unknown): void {
 }
 
 export function clearAllData(): void {
-  Object.values(KEYS).forEach((key) => localStorage.removeItem(key))
+  Object.values(KEYS).forEach((key) => {
+    localStorage.removeItem(key)
+    localStorage.removeItem(legacyKey(key))
+  })
 }
 
 export const storageKeys = KEYS

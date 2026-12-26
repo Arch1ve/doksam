@@ -13,6 +13,7 @@ import { emptySeller } from '../lib/types'
 import { innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 
 function blankReceipt(): ReceiptData {
   return {
@@ -29,7 +30,18 @@ function blankReceipt(): ReceiptData {
 
 export function ReceiptPage() {
   usePageSeo(pages.raspiska)
-  const [data, setData] = useState<ReceiptData>(() => loadDraft<ReceiptData>('receiptDraft') ?? blankReceipt())
+  const [prefill] = useState(() => readPrefill())
+  const [data, setData] = useState<ReceiptData>(() => {
+    const base = loadDraft<ReceiptData>('receiptDraft') ?? blankReceipt()
+    return {
+      ...base,
+      ...(prefill.service ? { purpose: prefill.service } : {}),
+      ...(prefill.amount !== undefined ? { amount: prefill.amount } : {}),
+    }
+  })
+  useEffect(() => {
+    if (hasPrefill(prefill)) clearPrefillParams()
+  }, [prefill])
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {

@@ -5,6 +5,7 @@ const items = [
   { to: '/akt', label: 'Акт выполненных работ' },
   { to: '/dogovor', label: 'Договор с самозанятым' },
   { to: '/raspiska', label: 'Расписка' },
+  { to: '/kalkulyator-npd', label: 'Калькулятор НПД' },
 ]
 
 export function Related({ current }: { current: string }) {

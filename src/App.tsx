@@ -6,6 +6,9 @@ import { ActPage } from './pages/ActPage'
 import { ContractPage } from './pages/ContractPage'
 import { ReceiptPage } from './pages/ReceiptPage'
 import { PrivacyPage } from './pages/PrivacyPage'
+import { NpdCalculatorPage } from './pages/NpdCalculatorPage'
+import { ProfessionPage } from './pages/ProfessionPage'
+import { professions } from './content/professions'
 
 export default function App() {
   return (
@@ -16,6 +19,10 @@ export default function App() {
         <Route path="/akt" element={<ActPage />} />
         <Route path="/dogovor" element={<ContractPage />} />
         <Route path="/raspiska" element={<ReceiptPage />} />
+        <Route path="/kalkulyator-npd" element={<NpdCalculatorPage />} />
+        {professions.map((profession) => (
+          <Route key={profession.slug} path={`/${profession.slug}`} element={<ProfessionPage />} />
+        ))}
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

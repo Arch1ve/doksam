@@ -47,9 +47,9 @@ export async function createPdfDocument(): Promise<{ pdf: PDFDocument; fonts: Pd
   const regular = await pdf.embedFont(bytes.regular, { subset: true })
   const bold = await pdf.embedFont(bytes.bold, { subset: true })
   const page = pdf.addPage([A4.width, A4.height])
-  pdf.setTitle('ДокМастер')
-  pdf.setCreator('ДокМастер')
-  pdf.setProducer('ДокМастер')
+  pdf.setTitle('ДокСам')
+  pdf.setCreator('ДокСам')
+  pdf.setProducer('ДокСам')
   return { pdf, fonts: { regular, bold }, page }
 }
 

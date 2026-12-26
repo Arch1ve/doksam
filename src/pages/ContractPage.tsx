@@ -13,6 +13,7 @@ import { emptyCounterparty, emptySeller } from '../lib/types'
 import { innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 
 function blankContract(): ContractData {
   return {
@@ -32,7 +33,19 @@ function blankContract(): ContractData {
 
 export function ContractPage() {
   usePageSeo(pages.dogovor)
-  const [data, setData] = useState<ContractData>(() => loadDraft<ContractData>('contractDraft') ?? blankContract())
+  const [prefill] = useState(() => readPrefill())
+  const [data, setData] = useState<ContractData>(() => {
+    const base = loadDraft<ContractData>('contractDraft') ?? blankContract()
+    const subject = prefill.subject ?? prefill.service
+    return {
+      ...base,
+      ...(subject ? { subject } : {}),
+      ...(prefill.amount !== undefined ? { price: prefill.amount } : {}),
+    }
+  })
+  useEffect(() => {
+    if (hasPrefill(prefill)) clearPrefillParams()
+  }, [prefill])
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {

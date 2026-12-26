@@ -200,3 +200,55 @@ img { max-width: 100%; }
   .preview-wrap, .preview-sheet { box-shadow: none; border: 0; padding: 0; }
   .page { width: auto; padding: 0; }
 }
+
+/* ДокСам: калькулятор НПД, профессии, подвал */
+.grid-tools { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 28px; }
+.grid-tools .card .btn { margin-top: auto; align-self: flex-start; }
+.professions { margin-top: 36px; }
+.professions h2 { margin: 0 0 8px; }
+.grid-professions { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 16px; }
+.profession-card { text-decoration: none; color: inherit; }
+.profession-card h3 { margin: 0; font-size: 1.1rem; }
+.profession-card span { color: var(--accent-dark); font-weight: 700; }
+.profession-card:hover { border-color: var(--accent); }
+
+.calc-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 20px; align-items: start; margin-top: 20px; }
+.segmented { display: flex; flex-wrap: wrap; gap: 8px; }
+.segmented button {
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 700;
+  text-align: left;
+}
+.segmented button.active { background: var(--accent); border-color: var(--accent); color: white; }
+.check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.muted-note { color: var(--muted); font-size: 0.92rem; }
+.result-main { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 14px; background: var(--accent-soft); margin-bottom: 12px; }
+.result-main span { color: var(--accent-dark); font-weight: 700; }
+.result-main strong { font-size: clamp(1.8rem, 4vw, 2.4rem); color: var(--accent-dark); line-height: 1.1; }
+.result-list { margin: 0; }
+.result-list div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.result-list dt { color: var(--muted); }
+.result-list dd { margin: 0; font-weight: 700; text-align: right; }
+.guide { margin-top: 20px; }
+.guide h2 { margin: 22px 0 8px; font-size: 1.3rem; }
+.guide section:first-child h2 { margin-top: 0; }
+.guide li { margin: 4px 0; color: var(--muted); }
+.prefill-note { margin: 0 0 16px; }
+.site-footer { flex-direction: column; gap: 10px; }
+.footer-brand, .footer-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.footer-links a { color: var(--muted); }
+.footer-title { font-weight: 700; }
+
+@media (max-width: 980px) {
+  .calc-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .segmented button { width: 100%; }
+  .page h1 { font-size: 1.9rem; }
+}

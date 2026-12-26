@@ -1,3 +1,5 @@
+import { professions } from './content/professions'
+
 export interface PageSeo {
   title: string
   description: string
@@ -18,14 +20,14 @@ export function absoluteUrl(path: string): string {
 export const pages: Record<string, PageSeo> = {
   home: {
     path: '/',
-    title: 'ДокМастер — счета, акты, договоры и расписки для самозанятых',
+    title: 'ДокСам — счета, акты, договоры, расписки и калькулятор НПД для самозанятых',
     description:
-      'Бесплатные генераторы документов для самозанятых и фрилансеров: счёт на оплату с QR по ГОСТ, акт, договор и расписка. Без регистрации, данные не покидают браузер, мгновенный PDF.',
+      'Бесплатные генераторы документов для самозанятых и фрилансеров: счёт на оплату с QR по ГОСТ, акт, договор, расписка и калькулятор налога НПД. Без регистрации, данные не покидают браузер, мгновенный PDF.',
     faq: [
       {
         question: 'Нужна ли регистрация, чтобы сделать счёт или акт?',
         answer:
-          'Нет. ДокМастер работает сразу в браузере: заполните форму, проверьте превью и скачайте PDF. Аккаунт не создаётся.',
+          'Нет. ДокСам работает сразу в браузере: заполните форму, проверьте превью и скачайте PDF. Аккаунт не создаётся.',
       },
       {
         question: 'Куда попадают мои реквизиты и данные клиентов?',
@@ -51,7 +53,7 @@ export const pages: Record<string, PageSeo> = {
   },
   schet: {
     path: '/schet',
-    title: 'Счёт на оплату онлайн — самозанятый, PDF и QR по ГОСТ | ДокМастер',
+    title: 'Счёт на оплату онлайн — самозанятый, PDF и QR по ГОСТ | ДокСам',
     description:
       'Сформируйте счёт на оплату без регистрации: реквизиты, сумма прописью, QR-код ST00012 по ГОСТ и скачивание PDF. Данные остаются в браузере.',
     faq: [
@@ -69,7 +71,7 @@ export const pages: Record<string, PageSeo> = {
   },
   akt: {
     path: '/akt',
-    title: 'Акт выполненных работ онлайн — самозанятый, PDF | ДокМастер',
+    title: 'Акт выполненных работ онлайн — самозанятый, PDF | ДокСам',
     description:
       'Составьте акт выполненных работ или оказанных услуг: стороны, перечень, сумма прописью, подписи и PDF. Можно заполнить из последнего счёта.',
     faq: [
@@ -87,7 +89,7 @@ export const pages: Record<string, PageSeo> = {
   },
   dogovor: {
     path: '/dogovor',
-    title: 'Договор оказания услуг с самозанятым — шаблон PDF | ДокМастер',
+    title: 'Договор оказания услуг с самозанятым — шаблон PDF | ДокСам',
     description:
       'Шаблон договора оказания услуг с самозанятым: стороны, предмет, сроки, оплата и пункт о чеке из «Мой налог». Скачайте PDF в браузере.',
     faq: [
@@ -105,7 +107,7 @@ export const pages: Record<string, PageSeo> = {
   },
   raspiska: {
     path: '/raspiska',
-    title: 'Расписка о получении денежных средств — PDF онлайн | ДокМастер',
+    title: 'Расписка о получении денежных средств — PDF онлайн | ДокСам',
     description:
       'Составьте расписку о получении денег: стороны, сумма прописью, назначение платежа, дата и город. Мгновенный PDF без регистрации.',
     faq: [
@@ -116,12 +118,49 @@ export const pages: Record<string, PageSeo> = {
       },
     ],
   },
+  npd: {
+    path: '/kalkulyator-npd',
+    title: 'Калькулятор налога самозанятого (НПД) 4% и 6% с вычетом — онлайн | ДокСам',
+    description:
+      'Онлайн-калькулятор НПД: налог самозанятого 4% или 6%, налоговый вычет 10 000 ₽, сумма на руки и обратный расчёт — сколько выставить в счёте. Бесплатно, без регистрации.',
+    faq: [
+      {
+        question: 'Какая ставка налога у самозанятого?',
+        answer:
+          '4% с доходов от физических лиц и 6% с доходов от организаций и индивидуальных предпринимателей.',
+      },
+      {
+        question: 'Как работает налоговый вычет 10 000 ₽?',
+        answer:
+          'Вычет уменьшает налог: ставка 4% становится 3%, а 6% — 4%. Из вычета списывается 1% суммы дохода от физлиц и 2% суммы дохода от компаний и ИП, пока 10 000 ₽ не закончатся.',
+      },
+      {
+        question: 'Как посчитать, сколько выставить в счёте, чтобы получить нужную сумму на руки?',
+        answer:
+          'Разделите желаемую сумму на (1 − ставка). При 4% делите на 0,96, при 6% — на 0,94, с вычетом — на 0,97 и 0,96. Калькулятор делает это в режиме обратного расчёта и учитывает остаток вычета.',
+      },
+      {
+        question: 'Когда самозанятый платит налог?',
+        answer:
+          'Налог начисляется за календарный месяц. Уведомление приходит в «Мой налог» до 12-го числа следующего месяца, оплатить нужно до 28-го числа.',
+      },
+    ],
+  },
   privacy: {
     path: '/privacy',
-    title: 'Конфиденциальность — данные остаются в браузере | ДокМастер',
+    title: 'Конфиденциальность — данные остаются в браузере | ДокСам',
     description:
-      'ДокМастер не отправляет реквизиты на сервер: всё хранится только в localStorage вашего браузера. Без трекеров и без регистрации.',
+      'ДокСам не отправляет реквизиты на сервер: всё хранится только в localStorage вашего браузера. Без трекеров и без регистрации.',
   },
+}
+
+for (const profession of professions) {
+  pages[profession.slug] = {
+    path: '/' + profession.slug,
+    title: profession.title,
+    description: profession.description,
+    faq: profession.faq,
+  }
 }
 
 function upsertMeta(selector: string, attributes: Record<string, string>) {
@@ -140,7 +179,11 @@ export function applySeo(page: PageSeo) {
   upsertMeta('meta[property="og:title"]', { property: 'og:title', content: page.title })
   upsertMeta('meta[property="og:description"]', { property: 'og:description', content: page.description })
   upsertMeta('meta[property="og:url"]', { property: 'og:url', content: url })
-  upsertMeta('meta[property="og:image"]', { property: 'og:image', content: `${SITE_URL}/og.jpg` })
+  upsertMeta('meta[property="og:image"]', { property: 'og:image', content: `${SITE_URL}/og-cover.png` })
+  upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card', content: 'summary_large_image' })
+  upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: page.title })
+  upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: page.description })
+  upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: `${SITE_URL}/og-cover.png` })
   let canonical = document.head.querySelector('link[rel="canonical"]')
   if (!canonical) {
     canonical = document.createElement('link')
@@ -149,12 +192,12 @@ export function applySeo(page: PageSeo) {
   }
   canonical.setAttribute('href', url)
 
-  document.querySelectorAll('script[data-dokmaster-ld]').forEach((node) => node.remove())
+  document.querySelectorAll('script[data-doksam-ld]').forEach((node) => node.remove())
 
   const appLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'ДокМастер',
+    name: 'ДокСам',
     url: absoluteUrl('/'),
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
@@ -172,7 +215,7 @@ export function applySeo(page: PageSeo) {
       description: page.description,
       url,
       inLanguage: 'ru',
-      isPartOf: { '@type': 'WebSite', name: 'ДокМастер', url: absoluteUrl('/') },
+      isPartOf: { '@type': 'WebSite', name: 'ДокСам', url: absoluteUrl('/') },
     })
   }
 
@@ -193,7 +236,7 @@ export function applySeo(page: PageSeo) {
 function appendJsonLd(data: unknown) {
   const script = document.createElement('script')
   script.type = 'application/ld+json'
-  script.dataset.dokmasterLd = 'true'
+  script.dataset.doksamLd = 'true'
   script.textContent = JSON.stringify(data)
   document.head.appendChild(script)
 }
