@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { useState } from 'react'
 import { Faq } from '../components/Faq'
 import { usePageSeo } from '../hooks/usePageSeo'
@@ -10,6 +11,7 @@ export function PrivacyPage() {
 
   return (
     <>
+      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Конфиденциальность' }]} />
       <section className="hero">
         <h1>Конфиденциальность</h1>
         <p className="lead">

@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { useEffect, useMemo, useState } from 'react'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
@@ -70,6 +71,7 @@ export function ActPage() {
 
   return (
     <>
+      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Акт выполненных работ' }]} />
       <h1>Акт выполненных работ</h1>
       <p className="lead">
         Акт фиксирует, что работы или услуги выполнены и приняты. Можно заполнить его вручную или перенести
@@ -207,7 +209,7 @@ export function ActPage() {
         </p>
       </section>
       <Faq page={pages.akt} />
-      <Related current="/akt" />
+      <Related current="/akt/" />
     </>
   )
 }

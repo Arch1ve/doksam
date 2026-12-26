@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://doksam.ru/sitemap.xml
+Host: https://doksam.ru

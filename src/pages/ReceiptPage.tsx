@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { useEffect, useState } from 'react'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
@@ -54,6 +55,7 @@ export function ReceiptPage() {
 
   return (
     <>
+      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Расписка' }]} />
       <h1>Расписка о получении денежных средств</h1>
       <p className="lead">
         Расписка подтверждает, что деньги уже переданы. Укажите стороны, сумму прописью, назначение платежа,
@@ -155,7 +157,7 @@ export function ReceiptPage() {
         </aside>
       </div>
       <Faq page={pages.raspiska} />
-      <Related current="/raspiska" />
+      <Related current="/raspiska/" />
     </>
   )
 }

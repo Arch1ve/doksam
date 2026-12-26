@@ -27,6 +27,7 @@ const defaultCounters = (): DocumentCounters => ({
 })
 
 function readJson<T>(key: string, fallback: T): T {
+  if (typeof localStorage === 'undefined') return fallback
   try {
     let raw = localStorage.getItem(key)
     if (raw === null) {
@@ -41,6 +42,7 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 function writeJson(key: string, value: unknown): void {
+  if (typeof localStorage === 'undefined') return
   localStorage.setItem(key, JSON.stringify(value))
 }
 

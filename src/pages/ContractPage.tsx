@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { useEffect, useState } from 'react'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
@@ -60,6 +61,7 @@ export function ContractPage() {
 
   return (
     <>
+      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Договор с самозанятым' }]} />
       <h1>Договор оказания услуг с самозанятым</h1>
       <p className="lead">
         Соберите понятный договор: стороны, предмет, сроки, стоимость и порядок оплаты. Для самозанятого в
@@ -177,7 +179,7 @@ export function ContractPage() {
         </aside>
       </div>
       <Faq page={pages.dogovor} />
-      <Related current="/dogovor" />
+      <Related current="/dogovor/" />
     </>
   )
 }

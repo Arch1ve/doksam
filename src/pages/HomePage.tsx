@@ -1,32 +1,33 @@
 import { Link } from 'react-router-dom'
 import { Faq } from '../components/Faq'
+import { guides } from '../content/guides'
+import { professions } from '../content/professions'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { pages } from '../seo'
-import { professions } from '../content/professions'
 
 const tools = [
   {
-    to: '/schet',
+    to: '/schet/',
     title: 'Счёт на оплату',
     text: 'Реквизиты, позиции, сумма прописью и QR для оплаты по ГОСТ ST00012.',
   },
   {
-    to: '/akt',
+    to: '/akt/',
     title: 'Акт выполненных работ',
     text: 'Закрывающий документ с перечнем услуг, итогом и блоками подписей.',
   },
   {
-    to: '/dogovor',
+    to: '/dogovor/',
     title: 'Договор с самозанятым',
     text: 'Стороны, предмет, сроки, оплата и обязательный пункт про чек из «Мой налог».',
   },
   {
-    to: '/kalkulyator-npd',
+    to: '/kalkulyator-npd/',
     title: 'Калькулятор налога НПД',
     text: 'Налог 4% или 6% с вычетом 10 000 ₽, сумма на руки и расчёт суммы счёта под нужную сумму «на руки».',
   },
   {
-    to: '/raspiska',
+    to: '/raspiska/',
     title: 'Расписка',
     text: 'Подтверждение получения денег: сумма прописью, назначение, дата и город.',
   },
@@ -50,13 +51,13 @@ export function HomePage() {
           <span className="pill">Мгновенный PDF + QR по ГОСТ</span>
         </div>
         <div className="toolbar">
-          <Link className="btn" to="/schet">
+          <Link className="btn" to="/schet/">
             Сделать счёт
           </Link>
-          <Link className="btn-secondary" to="/akt">
+          <Link className="btn-secondary" to="/akt/">
             Сделать акт
           </Link>
-          <Link className="btn-secondary" to="/kalkulyator-npd">
+          <Link className="btn-secondary" to="/kalkulyator-npd/">
             Посчитать налог НПД
           </Link>
         </div>
@@ -72,6 +73,22 @@ export function HomePage() {
             </Link>
           </article>
         ))}
+      </section>
+
+      <section className="professions">
+        <h2>Образцы документов и инструкции</h2>
+        <p className="prose">
+          Готовые образцы счёта, акта и договора ГПХ по 422-ФЗ, разбор налогов 4%/6% и формата платёжного QR-кода ГОСТ ST00012.
+        </p>
+        <div className="grid-professions">
+          {guides.map((guide) => (
+            <Link className="card profession-card" key={guide.slug} to={`/${guide.slug}/`}>
+              <span className="card-badge">{guide.badge}</span>
+              <h3>{guide.short}</h3>
+              <span>Открыть образец →</span>
+            </Link>
+          ))}
+        </div>
       </section>
 
       <section className="professions">

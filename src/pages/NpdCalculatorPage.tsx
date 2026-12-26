@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Faq } from '../components/Faq'
@@ -27,6 +28,7 @@ export function NpdCalculatorPage() {
 
   return (
     <>
+      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Калькулятор НПД' }]} />
       <h1>Калькулятор налога самозанятого (НПД)</h1>
       <p className="lead">
         Посчитайте налог 4% или 6% с учётом налогового вычета 10 000 ₽ и сумму на руки. Или наоборот: узнайте,
@@ -196,7 +198,7 @@ export function NpdCalculatorPage() {
       </section>
 
       <Faq page={pages.npd} />
-      <Related current="/kalkulyator-npd" />
+      <Related current="/kalkulyator-npd/" />
     </>
   )
 }

@@ -1,25 +1,56 @@
-import { professions } from './content/professions'
+import { guides, type Guide } from './content/guides'
+import { professions, type Profession } from './content/professions'
+
+export type PageKind = 'home' | 'tool' | 'guide' | 'profession' | 'collection' | 'webpage'
+
+export interface SeoBreadcrumb {
+  name: string
+  path: string
+}
 
 export interface PageSeo {
   title: string
   description: string
   path: string
+  kind: PageKind
+  ogType?: 'website' | 'article'
+  lastmod?: string
+  priority?: string
+  changefreq?: 'daily' | 'weekly' | 'monthly'
+  breadcrumbs?: SeoBreadcrumb[]
+  howTo?: {
+    name: string
+    steps: Array<{ name: string; text: string }>
+  }
   faq?: Array<{ question: string; answer: string }>
+  rssCategory?: string
 }
 
-/** Публичный адрес сайта. Все canonical, og:url и JSON-LD строятся от него. */
+/** Публичный адрес сайта. Все canonical, og:url, sitemap и JSON-LD строятся от него. */
 export const SITE_URL = 'https://doksam.ru'
+export const SITE_NAME = 'ДокСам'
+export const LAST_MOD = '2026-12-27'
 
-/** Абсолютный URL страницы. GitHub Pages отдаёт каталоги со слэшем на конце, поэтому canonical тоже со слэшем. */
+/** Нормализует путь со слэшем в начале и конце (как отдаёт GitHub Pages). */
+export function normalizePath(path: string): string {
+  if (!path || path === '/') return '/'
+  const clean = path.replace(/^\/+|\/+$/g, '')
+  return clean ? `/${clean}/` : '/'
+}
+
+/** Абсолютный URL страницы со слэшем на конце. */
 export function absoluteUrl(path: string): string {
-  if (!path || path === '/') return `${SITE_URL}/`
-  const clean = path.startsWith('/') ? path : `/${path}`
-  return `${SITE_URL}${clean.endsWith('/') ? clean : `${clean}/`}`
+  return `${SITE_URL}${normalizePath(path)}`
 }
 
 export const pages: Record<string, PageSeo> = {
   home: {
     path: '/',
+    kind: 'home',
+    ogType: 'website',
+    priority: '1.0',
+    changefreq: 'weekly',
+    lastmod: LAST_MOD,
     title: 'ДокСам — счета, акты, договоры, расписки и калькулятор НПД для самозанятых',
     description:
       'Бесплатные генераторы документов для самозанятых и фрилансеров: счёт на оплату с QR по ГОСТ, акт, договор, расписка и калькулятор налога НПД. Без регистрации, данные не покидают браузер, мгновенный PDF.',
@@ -52,10 +83,29 @@ export const pages: Record<string, PageSeo> = {
     ],
   },
   schet: {
-    path: '/schet',
+    path: '/schet/',
+    kind: 'tool',
+    ogType: 'website',
+    priority: '0.9',
+    changefreq: 'weekly',
+    lastmod: LAST_MOD,
+    rssCategory: 'Инструменты',
     title: 'Счёт на оплату онлайн — самозанятый, PDF и QR по ГОСТ | ДокСам',
     description:
       'Сформируйте счёт на оплату без регистрации: реквизиты, сумма прописью, QR-код ST00012 по ГОСТ и скачивание PDF. Данные остаются в браузере.',
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Счёт на оплату', path: '/schet/' },
+    ],
+    howTo: {
+      name: 'Как создать счёт на оплату самозанятому с QR-кодом в PDF',
+      steps: [
+        { name: 'Заполните реквизиты исполнителя', text: 'Укажите ФИО, ИНН, статус плательщика НПД, 20-значный счёт, БИК и корр. счёт банка — данные сохранятся локально в браузере.' },
+        { name: 'Добавьте данные заказчика и позиции', text: 'Введите наименование ООО/ИП или ФИО клиента, перечень услуг, количество и стоимость.' },
+        { name: 'Проверьте превью и QR-код ST00012', text: 'Сумма прописью, пометка «Без НДС» и банковский QR по ГОСТ Р 56042-2014 сформируются автоматически.' },
+        { name: 'Скачайте PDF-счёт', text: 'Нажмите «Скачать PDF» или распечатайте документ без регистрации.' },
+      ],
+    },
     faq: [
       {
         question: 'Какие реквизиты нужны для счёта самозанятого?',
@@ -70,10 +120,28 @@ export const pages: Record<string, PageSeo> = {
     ],
   },
   akt: {
-    path: '/akt',
+    path: '/akt/',
+    kind: 'tool',
+    ogType: 'website',
+    priority: '0.9',
+    changefreq: 'weekly',
+    lastmod: LAST_MOD,
+    rssCategory: 'Инструменты',
     title: 'Акт выполненных работ онлайн — самозанятый, PDF | ДокСам',
     description:
       'Составьте акт выполненных работ или оказанных услуг: стороны, перечень, сумма прописью, подписи и PDF. Можно заполнить из последнего счёта.',
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Акт выполненных работ', path: '/akt/' },
+    ],
+    howTo: {
+      name: 'Как оформить акт выполненных работ самозанятому в PDF',
+      steps: [
+        { name: 'Заполните стороны или нажмите «Из последнего счёта»', text: 'Перенесите реквизиты исполнителя, заказчика и позиции из ранее созданного счёта в 1 клик.' },
+        { name: 'Укажите основание и перечень услуг', text: 'Проверьте ссылку на договор или счёт, даты и объём выполненных работ.' },
+        { name: 'Скачайте готовый PDF-акт', text: 'Проверьте итоговую сумму прописью, пометку «Без НДС» и блоки подписей, затем скачайте PDF.' },
+      ],
+    },
     faq: [
       {
         question: 'Чем акт отличается от счёта?',
@@ -88,10 +156,28 @@ export const pages: Record<string, PageSeo> = {
     ],
   },
   dogovor: {
-    path: '/dogovor',
+    path: '/dogovor/',
+    kind: 'tool',
+    ogType: 'website',
+    priority: '0.9',
+    changefreq: 'weekly',
+    lastmod: LAST_MOD,
+    rssCategory: 'Инструменты',
     title: 'Договор оказания услуг с самозанятым — шаблон PDF | ДокСам',
     description:
       'Шаблон договора оказания услуг с самозанятым: стороны, предмет, сроки, оплата и пункт о чеке из «Мой налог». Скачайте PDF в браузере.',
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Договор с самозанятым', path: '/dogovor/' },
+    ],
+    howTo: {
+      name: 'Как собрать договор оказания услуг (ГПХ) с самозанятым в PDF',
+      steps: [
+        { name: 'Укажите город, дату и стороны договора', text: 'Введите ФИО и ИНН исполнителя-самозанятого, а также реквизиты заказчика.' },
+        { name: 'Опишите конкретный предмет и сроки', text: 'Зафиксируйте измеримый результат работ, стоимость и порядок оплаты.' },
+        { name: 'Проверьте пункт о статусе НПД и скачайте PDF', text: 'В шаблоне уже есть пункт о чеке из «Мой налог» по 422-ФЗ — скачайте PDF и подпишите с заказчиком.' },
+      ],
+    },
     faq: [
       {
         question: 'Зачем в договоре пункт про «Мой налог»?',
@@ -106,10 +192,28 @@ export const pages: Record<string, PageSeo> = {
     ],
   },
   raspiska: {
-    path: '/raspiska',
+    path: '/raspiska/',
+    kind: 'tool',
+    ogType: 'website',
+    priority: '0.8',
+    changefreq: 'weekly',
+    lastmod: LAST_MOD,
+    rssCategory: 'Инструменты',
     title: 'Расписка о получении денежных средств — PDF онлайн | ДокСам',
     description:
       'Составьте расписку о получении денег: стороны, сумма прописью, назначение платежа, дата и город. Мгновенный PDF без регистрации.',
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Расписка', path: '/raspiska/' },
+    ],
+    howTo: {
+      name: 'Как составить расписку о получении денег в PDF',
+      steps: [
+        { name: 'Укажите город, дату и данные сторон', text: 'Заполните ФИО и данные получателя и плательщика.' },
+        { name: 'Введите сумму и назначение платежа', text: 'Сумма прописью подставится автоматически без ошибок.' },
+        { name: 'Скачайте PDF для подписи', text: 'Распечатайте расписку и подпишите при передаче денежных средств.' },
+      ],
+    },
     faq: [
       {
         question: 'Когда нужна расписка, а не счёт?',
@@ -119,10 +223,28 @@ export const pages: Record<string, PageSeo> = {
     ],
   },
   npd: {
-    path: '/kalkulyator-npd',
+    path: '/kalkulyator-npd/',
+    kind: 'tool',
+    ogType: 'website',
+    priority: '0.9',
+    changefreq: 'weekly',
+    lastmod: LAST_MOD,
+    rssCategory: 'Инструменты',
     title: 'Калькулятор налога самозанятого (НПД) 4% и 6% с вычетом — онлайн | ДокСам',
     description:
       'Онлайн-калькулятор НПД: налог самозанятого 4% или 6%, налоговый вычет 10 000 ₽, сумма на руки и обратный расчёт — сколько выставить в счёте. Бесплатно, без регистрации.',
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Калькулятор НПД', path: '/kalkulyator-npd/' },
+    ],
+    howTo: {
+      name: 'Как рассчитать налог самозанятого (НПД) с вычетом 10 000 ₽',
+      steps: [
+        { name: 'Выберите режим расчёта', text: 'Прямой расчёт считает налог с суммы дохода; обратный — сколько выставить в счёте под нужную сумму «на руки».' },
+        { name: 'Выберите тип заказчика (4% или 6%)', text: 'Для физлиц применяется ставка 4%, для ООО и ИП — 6%.' },
+        { name: 'Учтите остаток вычета 10 000 ₽', text: 'Калькулятор покажет сумму налога, остаток бонуса и позволит в 1 клик перейти в генератор счёта с готовой суммой.' },
+      ],
+    },
     faq: [
       {
         question: 'Какая ставка налога у самозанятого?',
@@ -146,97 +268,300 @@ export const pages: Record<string, PageSeo> = {
       },
     ],
   },
+  spravochnik: {
+    path: '/spravochnik/',
+    kind: 'collection',
+    ogType: 'website',
+    priority: '0.85',
+    changefreq: 'weekly',
+    lastmod: LAST_MOD,
+    rssCategory: 'Справочник',
+    title: 'Справочник самозанятого: образцы счёта, акта, договора и подборки по профессиям | ДокСам',
+    description:
+      'Все бесплатные инструменты ДокСам, образцы счёта, акта и договора ГПХ для самозанятых (422-ФЗ), разбор налогов 4%/6% и подборки документов для 10 профессий.',
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Справочник', path: '/spravochnik/' },
+    ],
+  },
   privacy: {
-    path: '/privacy',
+    path: '/privacy/',
+    kind: 'webpage',
+    ogType: 'website',
+    priority: '0.3',
+    changefreq: 'monthly',
+    lastmod: LAST_MOD,
     title: 'Конфиденциальность — данные остаются в браузере | ДокСам',
     description:
       'ДокСам не отправляет реквизиты на сервер: всё хранится только в localStorage вашего браузера. Без рекламных трекеров и без регистрации; посещения считаются анонимно и без cookies.',
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Конфиденциальность', path: '/privacy/' },
+    ],
   },
 }
 
-for (const profession of professions) {
-  pages[profession.slug] = {
-    path: '/' + profession.slug,
+export function professionSeo(profession: Profession): PageSeo {
+  return {
+    path: `/${profession.slug}/`,
+    kind: 'profession',
+    ogType: 'article',
+    priority: '0.75',
+    changefreq: 'monthly',
+    lastmod: LAST_MOD,
+    rssCategory: 'По профессиям',
     title: profession.title,
     description: profession.description,
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Справочник', path: '/spravochnik/' },
+      { name: profession.short, path: `/${profession.slug}/` },
+    ],
     faq: profession.faq,
   }
 }
 
-function upsertMeta(selector: string, attributes: Record<string, string>) {
-  let element = document.head.querySelector(selector)
-  if (!element) {
-    element = document.createElement('meta')
-    document.head.appendChild(element)
+export function guideSeo(guide: Guide): PageSeo {
+  return {
+    path: `/${guide.slug}/`,
+    kind: 'guide',
+    ogType: 'article',
+    priority: '0.8',
+    changefreq: 'monthly',
+    lastmod: guide.updatedAt || LAST_MOD,
+    rssCategory: 'Образцы и гайды',
+    title: guide.title,
+    description: guide.description,
+    breadcrumbs: [
+      { name: 'Главная', path: '/' },
+      { name: 'Справочник', path: '/spravochnik/' },
+      { name: guide.short, path: `/${guide.slug}/` },
+    ],
+    howTo: guide.howToSteps
+      ? {
+          name: guide.h1,
+          steps: guide.howToSteps,
+        }
+      : undefined,
+    faq: guide.faq,
   }
-  Object.entries(attributes).forEach(([key, value]) => element!.setAttribute(key, value))
 }
 
-export function applySeo(page: PageSeo) {
+/** Единый реестр всех публичных страниц сайта (для prerender, sitemap.xml и rss.xml). */
+export function getAllSeoPages(): PageSeo[] {
+  return [
+    pages.home,
+    pages.schet,
+    pages.akt,
+    pages.dogovor,
+    pages.raspiska,
+    pages.npd,
+    pages.spravochnik,
+    ...guides.map(guideSeo),
+    ...professions.map(professionSeo),
+    pages.privacy,
+  ]
+}
+
+const organizationNode = {
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  logo: {
+    '@type': 'ImageObject',
+    url: `${SITE_URL}/favicon-120.png`,
+    width: 120,
+    height: 120,
+  },
+  image: `${SITE_URL}/og-cover.png`,
+}
+
+/** Строит массив объектов Schema.org JSON-LD для конкретной страницы. */
+export function buildJsonLd(page: PageSeo): Array<Record<string, unknown>> {
   const url = absoluteUrl(page.path)
-  document.title = page.title
-  upsertMeta('meta[name="description"]', { name: 'description', content: page.description })
-  upsertMeta('meta[property="og:title"]', { property: 'og:title', content: page.title })
-  upsertMeta('meta[property="og:description"]', { property: 'og:description', content: page.description })
-  upsertMeta('meta[property="og:url"]', { property: 'og:url', content: url })
-  upsertMeta('meta[property="og:image"]', { property: 'og:image', content: `${SITE_URL}/og-cover.png` })
-  upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card', content: 'summary_large_image' })
-  upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title', content: page.title })
-  upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description', content: page.description })
-  upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: `${SITE_URL}/og-cover.png` })
-  let canonical = document.head.querySelector('link[rel="canonical"]')
-  if (!canonical) {
-    canonical = document.createElement('link')
-    canonical.setAttribute('rel', 'canonical')
-    document.head.appendChild(canonical)
-  }
-  canonical.setAttribute('href', url)
+  const schemas: Array<Record<string, unknown>> = []
 
-  document.querySelectorAll('script[data-doksam-ld]').forEach((node) => node.remove())
-
-  const appLd = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'ДокСам',
-    url: absoluteUrl('/'),
-    applicationCategory: 'BusinessApplication',
-    operatingSystem: 'Web',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB', url: absoluteUrl('/') },
-    description: pages.home.description,
-    inLanguage: 'ru',
-  }
-  appendJsonLd(appLd)
-
-  if (page.path !== '/') {
-    appendJsonLd({
+  if (page.kind === 'home') {
+    schemas.push({
       '@context': 'https://schema.org',
-      '@type': 'WebPage',
-      name: page.title,
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      inLanguage: 'ru',
+      description: page.description,
+      publisher: { '@id': `${SITE_URL}/#organization` },
+    })
+    schemas.push({
+      '@context': 'https://schema.org',
+      ...organizationNode,
+    })
+  }
+
+  if (page.kind === 'tool') {
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: page.title.replace(/\s*\|\s*ДокСам$/, ''),
+      url,
+      description: page.description,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Any',
+      inLanguage: 'ru',
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'RUB',
+      },
+      publisher: organizationNode,
+    })
+  }
+
+  if (page.kind === 'guide' || page.kind === 'profession') {
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: page.title.replace(/\s*\|\s*ДокСам$/, ''),
+      description: page.description,
+      inLanguage: 'ru',
+      datePublished: page.lastmod ?? LAST_MOD,
+      dateModified: page.lastmod ?? LAST_MOD,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': url,
+      },
+      image: `${SITE_URL}/og-cover.png`,
+      author: organizationNode,
+      publisher: organizationNode,
+    })
+  }
+
+  if (page.kind === 'collection') {
+    const items = [
+      pages.schet,
+      pages.akt,
+      pages.dogovor,
+      pages.npd,
+      pages.raspiska,
+      ...guides.map(guideSeo),
+      ...professions.map(professionSeo),
+    ]
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: page.title.replace(/\s*\|\s*ДокСам$/, ''),
       description: page.description,
       url,
       inLanguage: 'ru',
-      isPartOf: { '@type': 'WebSite', name: 'ДокСам', url: absoluteUrl('/') },
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: items.map((item, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: item.title.replace(/\s*\|\s*ДокСам$/, ''),
+          url: absoluteUrl(item.path),
+        })),
+      },
+    })
+  }
+
+  if (page.kind === 'webpage') {
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: page.title.replace(/\s*\|\s*ДокСам$/, ''),
+      description: page.description,
+      url,
+      inLanguage: 'ru',
+    })
+  }
+
+  if (page.howTo) {
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      name: page.howTo.name,
+      inLanguage: 'ru',
+      step: page.howTo.steps.map((step, idx) => ({
+        '@type': 'HowToStep',
+        position: idx + 1,
+        name: step.name,
+        text: step.text,
+      })),
     })
   }
 
   if (page.faq?.length) {
-    appendJsonLd({
+    schemas.push({
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
       url,
       mainEntity: page.faq.map((item) => ({
         '@type': 'Question',
         name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
       })),
     })
   }
+
+  if (page.breadcrumbs?.length) {
+    schemas.push({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: page.breadcrumbs.map((crumb, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: crumb.name,
+        item: absoluteUrl(crumb.path),
+      })),
+    })
+  }
+
+  return schemas
 }
 
-function appendJsonLd(data: unknown) {
-  const script = document.createElement('script')
-  script.type = 'application/ld+json'
-  script.dataset.doksamLd = 'true'
-  script.textContent = JSON.stringify(data)
-  document.head.appendChild(script)
+function setMeta(selector: string, attr: 'name' | 'property', key: string, content: string): void {
+  let node = document.head.querySelector<HTMLMetaElement>(selector)
+  if (!node) {
+    node = document.createElement('meta')
+    node.setAttribute(attr, key)
+    document.head.appendChild(node)
+  }
+  node.setAttribute('content', content)
+}
+
+/** Применяет SEO-метатеги и JSON-LD на клиенте при SPA-переходах. */
+export function applySeo(page: PageSeo): void {
+  if (typeof document === 'undefined') return
+  const url = absoluteUrl(page.path)
+  document.title = page.title
+  setMeta('meta[name="description"]', 'name', 'description', page.description)
+  setMeta('meta[property="og:type"]', 'property', 'og:type', page.ogType ?? 'website')
+  setMeta('meta[property="og:title"]', 'property', 'og:title', page.title)
+  setMeta('meta[property="og:description"]', 'property', 'og:description', page.description)
+  setMeta('meta[property="og:url"]', 'property', 'og:url', url)
+  setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', page.title)
+  setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', page.description)
+
+  let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if (!canonical) {
+    canonical = document.createElement('link')
+    canonical.rel = 'canonical'
+    document.head.appendChild(canonical)
+  }
+  canonical.href = url
+
+  document.querySelectorAll('script[data-doksam-ld]').forEach((node) => node.remove())
+  for (const schema of buildJsonLd(page)) {
+    const script = document.createElement('script')
+    script.type = 'application/ld+json'
+    script.dataset.doksamLd = 'true'
+    script.textContent = JSON.stringify(schema)
+    document.head.appendChild(script)
+  }
 }

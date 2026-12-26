@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { useEffect, useMemo, useState } from 'react'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
@@ -112,6 +113,7 @@ export function InvoicePage() {
 
   return (
     <>
+      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Счёт на оплату' }]} />
       <h1>Счёт на оплату</h1>
       {hasPrefill(prefill) ? (
         <p className="notice prefill-note no-print">
@@ -315,7 +317,7 @@ export function InvoicePage() {
         </p>
       </section>
       <Faq page={pages.schet} />
-      <Related current="/schet" />
+      <Related current="/schet/" />
     </>
   )
 }

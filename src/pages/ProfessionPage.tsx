@@ -1,8 +1,9 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { professionBySlug, professions } from '../content/professions'
-import { pages } from '../seo'
+import { pages, professionSeo } from '../seo'
 
 function query(params: Record<string, string>) {
   return new URLSearchParams(params).toString()
@@ -11,13 +12,20 @@ function query(params: Record<string, string>) {
 export function ProfessionPage() {
   const slug = useLocation().pathname.replace(/^\/|\/$/g, '')
   const profession = professionBySlug(slug)
-  const seo = pages[slug]
+  const seo = profession ? professionSeo(profession) : undefined
   usePageSeo(seo ?? pages.home)
   if (!profession || !seo) return <Navigate to="/" replace />
 
   const service = profession.service
   return (
     <>
+      <Breadcrumbs
+        items={[
+          { label: 'Главная', to: '/' },
+          { label: 'Справочник', to: '/spravochnik/' },
+          { label: profession.short },
+        ]}
+      />
       <section className="hero">
         <h1>{profession.h1}</h1>
         <p className="lead">{profession.lead}</p>
@@ -64,7 +72,14 @@ export function ProfessionPage() {
 
       <Faq page={seo} />
 
-      <nav className="related" aria-label="Документы для других профессий">
+      <nav className="related no-print" aria-label="Полезные образцы">
+        <Link className="btn-ghost" to="/obrazec-scheta-samozanyatogo/">Образец счёта</Link>
+        <Link className="btn-ghost" to="/obrazec-akta-samozanyatogo/">Образец акта</Link>
+        <Link className="btn-ghost" to="/obrazec-dogovora-samozanyatogo/">Образец договора ГПХ</Link>
+        <Link className="btn-ghost" to="/spravochnik/">Весь справочник →</Link>
+      </nav>
+
+      <nav className="related no-print" aria-label="Документы для других профессий">
         {professions
           .filter((item) => item.slug !== profession.slug)
           .map((item) => (
