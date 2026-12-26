@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { GoatCounterRouteTracker } from './components/GoatCounterRouteTracker'
 import { HomePage } from './pages/HomePage'
 import { InvoicePage } from './pages/InvoicePage'
 import { ActPage } from './pages/ActPage'
@@ -12,6 +13,8 @@ import { professions } from './content/professions'
 
 export default function App() {
   return (
+    <>
+    <GoatCounterRouteTracker />
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -27,5 +30,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>
+    </>
   )
 }
