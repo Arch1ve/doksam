@@ -1,0 +1,102 @@
+import type { Counterparty, DocumentCounters, InvoiceData, SellerProfile } from './types'
+import { emptySeller } from './types'
+
+const KEYS = {
+  profile: 'dokmaster.profile',
+  clients: 'dokmaster.clients',
+  lastInvoice: 'dokmaster.lastInvoice',
+  counters: 'dokmaster.counters',
+  invoiceDraft: 'dokmaster.draft.invoice',
+  actDraft: 'dokmaster.draft.act',
+  contractDraft: 'dokmaster.draft.contract',
+  receiptDraft: 'dokmaster.draft.receipt',
+} as const
+
+const defaultCounters = (): DocumentCounters => ({
+  invoice: 1,
+  act: 1,
+  contract: 1,
+  receipt: 1,
+})
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return fallback
+    return JSON.parse(raw) as T
+  } catch {
+    return fallback
+  }
+}
+
+function writeJson(key: string, value: unknown): void {
+  localStorage.setItem(key, JSON.stringify(value))
+}
+
+export function loadProfile(): SellerProfile {
+  return { ...emptySeller(), ...readJson<Partial<SellerProfile>>(KEYS.profile, {}) }
+}
+
+export function saveProfile(profile: SellerProfile): void {
+  writeJson(KEYS.profile, profile)
+}
+
+export function loadClients(): Counterparty[] {
+  const clients = readJson<Counterparty[]>(KEYS.clients, [])
+  return Array.isArray(clients) ? clients : []
+}
+
+export function saveClients(clients: Counterparty[]): void {
+  writeJson(KEYS.clients, clients)
+}
+
+export function upsertClient(client: Counterparty): Counterparty[] {
+  const clients = loadClients()
+  const id = client.id || crypto.randomUUID()
+  const nextClient = { ...client, id }
+  const index = clients.findIndex(
+    (item) => item.id === id || (item.name.trim() && item.name.trim() === nextClient.name.trim()),
+  )
+  if (index >= 0) clients[index] = nextClient
+  else clients.unshift(nextClient)
+  saveClients(clients)
+  return clients
+}
+
+export function loadLastInvoice(): InvoiceData | null {
+  return readJson<InvoiceData | null>(KEYS.lastInvoice, null)
+}
+
+export function saveLastInvoice(invoice: InvoiceData): void {
+  writeJson(KEYS.lastInvoice, invoice)
+}
+
+export function loadCounters(): DocumentCounters {
+  return { ...defaultCounters(), ...readJson<Partial<DocumentCounters>>(KEYS.counters, {}) }
+}
+
+export function peekCounter(kind: keyof DocumentCounters): number {
+  return loadCounters()[kind]
+}
+
+export function consumeCounter(kind: keyof DocumentCounters): number {
+  const counters = loadCounters()
+  const current = counters[kind]
+  counters[kind] = current + 1
+  writeJson(KEYS.counters, counters)
+  return current
+}
+
+export function loadDraft<T>(key: keyof typeof KEYS): T | null {
+  return readJson<T | null>(KEYS[key], null)
+}
+
+export function saveDraft(key: keyof typeof KEYS, value: unknown): void {
+  writeJson(KEYS[key], value)
+}
+
+export function clearAllData(): void {
+  Object.values(KEYS).forEach((key) => localStorage.removeItem(key))
+}
+
+export const storageKeys = KEYS
