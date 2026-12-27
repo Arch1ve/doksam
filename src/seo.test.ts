@@ -5,8 +5,8 @@ import { renderRoute } from './entry-server'
 describe('SEO route manifest & Schema.org JSON-LD', () => {
   const allPages = getAllSeoPages()
 
-  it('has 24 unique routes with trailing slashes and unique title/description', () => {
-    expect(allPages).toHaveLength(24)
+  it('has 14 unique routes with trailing slashes and unique title/description', () => {
+    expect(allPages).toHaveLength(14)
     const paths = new Set<string>()
     const titles = new Set<string>()
     const descriptions = new Set<string>()
@@ -35,7 +35,7 @@ describe('SEO route manifest & Schema.org JSON-LD', () => {
         expect(types).toContain('HowTo')
         expect(types).toContain('FAQPage')
         expect(types).toContain('BreadcrumbList')
-      } else if (page.kind === 'guide' || page.kind === 'profession') {
+      } else if (page.kind === 'guide') {
         expect(types).toContain('Article')
         expect(types).toContain('FAQPage')
         expect(types).toContain('BreadcrumbList')

@@ -1,11 +1,12 @@
-import { Breadcrumbs } from '../components/Breadcrumbs'
 import { useEffect, useState } from 'react'
+import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
 import { Related } from '../components/Related'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney } from '../lib/money'
+import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 import { sampleContract } from '../lib/sample'
 import { statusLabel } from '../lib/status'
 import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, saveProfile } from '../lib/storage'
@@ -14,13 +15,12 @@ import { emptyCounterparty, emptySeller } from '../lib/types'
 import { innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
-import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 
 function blankContract(): ContractData {
   return {
-    number: formatDocNumber('ДГ', peekCounter('contract')),
+    number: formatDocNumber('ДОГ', peekCounter('contract')),
     date: todayIso(),
-    city: '',
+    city: 'г. Москва',
     contractor: { ...emptySeller(), ...loadProfile() },
     client: emptyCounterparty(),
     subject: '',
@@ -28,7 +28,7 @@ function blankContract(): ContractData {
     startDate: todayIso(),
     endDate: todayIso(),
     price: 0,
-    paymentTerms: '',
+    paymentTerms: '100% оплата в течение 5 рабочих дней после подписания акта и передачи чека из «Мой налог».',
   }
 }
 
@@ -37,10 +37,10 @@ export function ContractPage() {
   const [prefill] = useState(() => readPrefill())
   const [data, setData] = useState<ContractData>(() => {
     const base = loadDraft<ContractData>('contractDraft') ?? blankContract()
-    const subject = prefill.subject ?? prefill.service
+    if (!hasPrefill(prefill)) return base
     return {
       ...base,
-      ...(subject ? { subject } : {}),
+      ...(prefill.subject ? { subject: prefill.subject } : {}),
       ...(prefill.amount !== undefined ? { price: prefill.amount } : {}),
     }
   })
@@ -59,127 +59,260 @@ export function ContractPage() {
   const patchClient = (patch: Partial<Counterparty>) =>
     setData((current) => ({ ...current, client: { ...current.client, ...patch } }))
 
+  const download = async () => {
+    setBusy(true)
+    try {
+      const { saveContractPdf } = await import('../lib/pdf/documents')
+      await saveContractPdf(data)
+      consumeCounter('contract')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <>
+    <div className="has-mobile-bar">
       <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Договор с самозанятым' }]} />
-      <h1>Договор оказания услуг с самозанятым</h1>
-      <p className="lead">
-        Соберите понятный договор: стороны, предмет, сроки, стоимость и порядок оплаты. Для самозанятого в
-        тексте есть пункт о чеке из приложения «Мой налог».
-      </p>
-      <p className="notice">Шаблон носит справочный характер и не является юридической консультацией.</p>
-      <div className="workspace" style={{ marginTop: 16 }}>
-        <section className="panel no-print">
-          <div className="toolbar">
-            <button type="button" className="btn-secondary" onClick={() => setData(sampleContract(data.number))}>
-              Заполнить пример
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true)
-                try {
-                  const { saveContractPdf } = await import('../lib/pdf/documents')
-                  await saveContractPdf(data)
-                  consumeCounter('contract')
-                } finally {
-                  setBusy(false)
-                }
-              }}
-            >
-              {busy ? 'Готовим PDF…' : 'Скачать PDF'}
-            </button>
-          </div>
-          <div className="form-grid">
-            <Field label="Номер">
-              <TextInput value={data.number} onChange={(e) => setData({ ...data, number: e.target.value })} />
-            </Field>
-            <Field label="Дата">
-              <TextInput type="date" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
-            </Field>
-            <Field label="Город" span2>
-              <TextInput value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} />
-            </Field>
-            <Field label="Исполнитель" span2>
-              <TextInput value={data.contractor.name} onChange={(e) => patchContractor({ name: e.target.value })} />
-            </Field>
-            <Field label="Статус исполнителя">
-              <SelectInput
-                value={data.contractor.status}
-                onChange={(e) => patchContractor({ status: e.target.value as SellerProfile['status'] })}
-              >
-                <option value="self_employed">Самозанятый</option>
-                <option value="ip">ИП</option>
-                <option value="individual">Физлицо</option>
-              </SelectInput>
-            </Field>
-            <Field label="ИНН исполнителя" hint={innHint(data.contractor.inn)}>
-              <TextInput value={data.contractor.inn} onChange={(e) => patchContractor({ inn: e.target.value })} />
-            </Field>
-            <Field label="Заказчик" span2>
-              <TextInput value={data.client.name} onChange={(e) => patchClient({ name: e.target.value })} />
-            </Field>
-            <Field label="ИНН заказчика" hint={innHint(data.client.inn)}>
-              <TextInput value={data.client.inn} onChange={(e) => patchClient({ inn: e.target.value })} />
-            </Field>
-            <Field label="Предмет договора" span2>
-              <TextInput value={data.subject} onChange={(e) => setData({ ...data, subject: e.target.value })} />
-            </Field>
-            <Field label="Содержание услуг" span2>
-              <TextArea value={data.scope} onChange={(e) => setData({ ...data, scope: e.target.value })} />
-            </Field>
-            <Field label="Начало">
-              <TextInput type="date" value={data.startDate} onChange={(e) => setData({ ...data, startDate: e.target.value })} />
-            </Field>
-            <Field label="Окончание">
-              <TextInput type="date" value={data.endDate} onChange={(e) => setData({ ...data, endDate: e.target.value })} />
-            </Field>
-            <Field label="Стоимость, ₽">
-              <TextInput
-                type="number"
-                min="0"
-                step="0.01"
-                value={data.price}
-                onChange={(e) => setData({ ...data, price: Number(e.target.value) })}
-              />
-            </Field>
-            <Field label="Порядок расчётов" span2>
-              <TextArea value={data.paymentTerms} onChange={(e) => setData({ ...data, paymentTerms: e.target.value })} />
-            </Field>
-          </div>
-        </section>
-        <aside className="preview-wrap">
-          <article className="preview-sheet">
-            <h2>ДОГОВОР ОКАЗАНИЯ УСЛУГ</h2>
-            <p className="preview-meta">
-              № {data.number} от {formatDateRu(data.date)}
-              {data.city ? ` · ${data.city}` : ''}
-            </p>
-            <p>
-              {data.contractor.name || 'Исполнитель'}, {statusLabel(data.contractor.status)}, и{' '}
-              {data.client.name || 'Заказчик'} договорились об оказании услуг: {data.subject || '—'}.
-            </p>
-            <p>{data.scope || 'Содержание услуг будет уточнено сторонами.'}</p>
-            <p>
-              Срок: {formatDateRu(data.startDate)} — {formatDateRu(data.endDate)}. Стоимость:{' '}
-              {formatMoney(data.price)} ₽ ({rublesInWords(data.price)}).
-            </p>
-            <p>{data.paymentTerms || 'Порядок расчётов согласуется сторонами.'}</p>
-            {data.contractor.status === 'self_employed' ? (
-              <p>Исполнитель применяет НПД и после оплаты выдаёт чек из приложения «Мой налог».</p>
-            ) : null}
-            <p className="preview-meta">Шаблон носит справочный характер и не является юридической консультацией.</p>
-            <div className="sign-row">
-              <span>Исполнитель ________</span>
-              <span>Заказчик ________</span>
+      <div className="tool-header">
+        <div>
+          <h1>Договор с самозанятым (ГПХ)</h1>
+          <p className="lead">
+            Шаблон договора оказания услуг по 422-ФЗ: стороны, предмет, сроки, порядок оплаты и обязательный пункт о
+            статусе НПД и чеке из «Мой налог».
+          </p>
+        </div>
+        <div className="tool-header-actions no-print">
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setData(sampleContract(data.number))}
+          >
+            Заполнить примером
+          </button>
+          <span className="saved-indicator">
+            <span className="saved-dot" aria-hidden="true" />
+            Сохранено локально
+          </span>
+        </div>
+      </div>
+
+      <div className="workspace">
+        <div className="form-stack no-print">
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="step-badge">1</span>
+              <h2>Номер, дата и город</h2>
             </div>
-          </article>
+            <div className="form-grid">
+              <Field label="Номер договора">
+                <TextInput value={data.number} onChange={(e) => setData({ ...data, number: e.target.value })} />
+              </Field>
+              <Field label="Дата">
+                <TextInput type="date" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
+              </Field>
+              <Field label="Город" span2>
+                <TextInput value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} />
+              </Field>
+            </div>
+          </section>
+
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="step-badge">2</span>
+              <h2>Исполнитель</h2>
+            </div>
+            <div className="form-grid">
+              <Field label="ФИО или наименование" span2>
+                <TextInput
+                  value={data.contractor.name}
+                  onChange={(e) => patchContractor({ name: e.target.value })}
+                  placeholder="Иванова Анна Сергеевна"
+                />
+              </Field>
+              <Field label="Статус">
+                <SelectInput
+                  value={data.contractor.status}
+                  onChange={(e) => patchContractor({ status: e.target.value as SellerProfile['status'] })}
+                >
+                  <option value="self_employed">Самозанятый (НПД)</option>
+                  <option value="ip">ИП (без НДС)</option>
+                  <option value="individual">Физлицо</option>
+                </SelectInput>
+              </Field>
+              <Field label="ИНН" hint={innHint(data.contractor.inn)}>
+                <TextInput
+                  value={data.contractor.inn}
+                  onChange={(e) => patchContractor({ inn: e.target.value })}
+                  placeholder="500100732259"
+                />
+              </Field>
+              <Field label="Адрес" span2>
+                <TextInput
+                  value={data.contractor.address}
+                  onChange={(e) => patchContractor({ address: e.target.value })}
+                  placeholder="г. Москва"
+                />
+              </Field>
+            </div>
+          </section>
+
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="step-badge">3</span>
+              <h2>Заказчик</h2>
+            </div>
+            <div className="form-grid">
+              <Field label="Наименование или ФИО" span2>
+                <TextInput
+                  value={data.client.name}
+                  onChange={(e) => patchClient({ name: e.target.value })}
+                  placeholder="ООО «Северная мастерская»"
+                />
+              </Field>
+              <Field label="ИНН" hint={innHint(data.client.inn)}>
+                <TextInput
+                  value={data.client.inn}
+                  onChange={(e) => patchClient({ inn: e.target.value })}
+                  placeholder="7707083893"
+                />
+              </Field>
+              <Field label="Адрес">
+                <TextInput
+                  value={data.client.address}
+                  onChange={(e) => patchClient({ address: e.target.value })}
+                  placeholder="г. Москва"
+                />
+              </Field>
+            </div>
+          </section>
+
+          <section className="form-card">
+            <div className="form-card-head">
+              <span className="step-badge">4</span>
+              <h2>Предмет, сроки и оплата</h2>
+            </div>
+            <div className="form-grid">
+              <Field label="Предмет договора (что делаем)" span2>
+                <TextInput
+                  value={data.subject}
+                  onChange={(e) => setData({ ...data, subject: e.target.value })}
+                  placeholder="дизайн и вёрстка посадочной страницы"
+                />
+              </Field>
+              <Field label="Описание результата" span2>
+                <TextArea
+                  rows={3}
+                  value={data.scope}
+                  onChange={(e) => setData({ ...data, scope: e.target.value })}
+                  placeholder="Исполнитель готовит макет, адаптирует его под мобильные экраны и передаёт исходники."
+                />
+              </Field>
+              <Field label="Дата начала">
+                <TextInput
+                  type="date"
+                  value={data.startDate}
+                  onChange={(e) => setData({ ...data, startDate: e.target.value })}
+                />
+              </Field>
+              <Field label="Дата окончания">
+                <TextInput
+                  type="date"
+                  value={data.endDate}
+                  onChange={(e) => setData({ ...data, endDate: e.target.value })}
+                />
+              </Field>
+              <Field label="Стоимость, ₽" span2>
+                <TextInput
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={data.price}
+                  onChange={(e) => setData({ ...data, price: Number(e.target.value) })}
+                />
+              </Field>
+              <Field label="Порядок оплаты" span2>
+                <TextArea
+                  rows={2}
+                  value={data.paymentTerms}
+                  onChange={(e) => setData({ ...data, paymentTerms: e.target.value })}
+                />
+              </Field>
+            </div>
+          </section>
+        </div>
+
+        <aside className="preview-sticky">
+          <div className="summary-card no-print">
+            <div className="summary-top">
+              <div>
+                <div className="summary-label">Стоимость по договору</div>
+                <div className="summary-amount num">{formatMoney(data.price)} ₽</div>
+              </div>
+              <span className="status-pill status-pill-ok">422-ФЗ · НПД</span>
+            </div>
+            <div className="summary-words">{rublesInWords(data.price)}</div>
+            <div className="summary-actions">
+              <button type="button" className="btn btn-lg btn-full" onClick={download} disabled={busy}>
+                {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => window.print()}>
+                Печать
+              </button>
+            </div>
+          </div>
+
+          <section className="preview-sheet" aria-label="Предпросмотр договора">
+            <div className="preview-sheet-head">
+              <div>
+                <h3>ДОГОВОР ОКАЗАНИЯ УСЛУГ</h3>
+                <p className="preview-meta">
+                  № {data.number} от {formatDateRu(data.date)} · {data.city}
+                </p>
+              </div>
+              <span className="preview-tax-tag">ГПХ</span>
+            </div>
+            <div className="preview-body">
+              <p>
+                <strong>{data.client.name || 'Заказчик'}</strong> (далее — Заказчик) и{' '}
+                <strong>{data.contractor.name || 'Исполнитель'}</strong> ({statusLabel(data.contractor.status)}, ИНН{' '}
+                {data.contractor.inn || '—'}, далее — Исполнитель) заключили настоящий договор о нижеследующем.
+              </p>
+              <p>
+                <strong>1. Предмет договора.</strong> Исполнитель обязуется оказать услуги:{' '}
+                {data.subject || '—'}. {data.scope}
+              </p>
+              <p>
+                <strong>2. Сроки.</strong> С {formatDateRu(data.startDate)} по {formatDateRu(data.endDate)}.
+              </p>
+              <p>
+                <strong>3. Стоимость и оплата.</strong> <span className="num">{formatMoney(data.price)} ₽</span> (
+                {rublesInWords(data.price)}), без НДС. {data.paymentTerms}
+              </p>
+              <p>
+                <strong>4. Статус самозанятого (422-ФЗ).</strong> Исполнитель подтверждает применение НПД и обязуется
+                сформировать чек в приложении «Мой налог» и передать его Заказчику после получения оплаты.
+              </p>
+            </div>
+            <div className="preview-signatures">
+              <div>Исполнитель: ________________ / {data.contractor.name || '—'}</div>
+              <div>Заказчик: ________________ / {data.client.name || '—'}</div>
+            </div>
+          </section>
         </aside>
       </div>
+
       <Faq page={pages.dogovor} />
       <Related current="/dogovor/" />
-    </>
+
+      <div className="mobile-action-bar no-print">
+        <div>
+          <div className="mobile-bar-label">Стоимость</div>
+          <div className="mobile-bar-total num">{formatMoney(data.price)} ₽</div>
+        </div>
+        <button type="button" className="btn" onClick={download} disabled={busy}>
+          {busy ? 'Собираю...' : 'Скачать PDF'}
+        </button>
+      </div>
+    </div>
   )
 }

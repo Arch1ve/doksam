@@ -37,28 +37,34 @@ export function Related({ current }: { current: string }) {
   const guideLinks = guidesByTool[normalized] ?? []
 
   return (
-    <div className="no-print">
-      <nav className="related" aria-label="Другие генераторы">
-        {toolItems
-          .filter((item) => item.to !== normalized)
-          .map((item) => (
-            <Link key={item.to} className="btn-secondary" to={item.to}>
-              {item.label}
-            </Link>
-          ))}
-      </nav>
-      {guideLinks.length ? (
-        <nav className="related" aria-label="Полезные образцы и гайды">
-          {guideLinks.map((item) => (
-            <Link key={item.to} className="btn-ghost" to={item.to}>
-              {item.label}
-            </Link>
-          ))}
-          <Link className="btn-ghost" to="/spravochnik/">
-            Все образцы и профессии →
-          </Link>
+    <section className="related-wrap no-print" aria-label="Другие инструменты и образцы">
+      <div className="related-group">
+        <span className="related-label">Другие инструменты</span>
+        <nav className="related" aria-label="Другие генераторы">
+          {toolItems
+            .filter((item) => item.to !== normalized)
+            .map((item) => (
+              <Link key={item.to} className="chip-link" to={item.to}>
+                {item.label}
+              </Link>
+            ))}
         </nav>
+      </div>
+      {guideLinks.length ? (
+        <div className="related-group">
+          <span className="related-label">Полезные образцы и гайды</span>
+          <nav className="related" aria-label="Полезные образцы и гайды">
+            {guideLinks.map((item) => (
+              <Link key={item.to} className="chip-link chip-link-muted" to={item.to}>
+                {item.label}
+              </Link>
+            ))}
+            <Link className="chip-link chip-link-muted" to="/spravochnik/">
+              Весь справочник →
+            </Link>
+          </nav>
+        </div>
       ) : null}
-    </div>
+    </section>
   )
 }

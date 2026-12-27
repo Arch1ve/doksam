@@ -17,51 +17,59 @@ export function LineItemsEditor({
   return (
     <div className="items">
       {items.map((item, index) => (
-        <div className="item-row" key={item.id}>
-          <Field label={`Позиция ${index + 1}`}>
-            <TextInput
-              value={item.name}
-              onChange={(event) => update(item.id, { name: event.target.value })}
-              placeholder="Наименование работы или услуги"
-            />
-          </Field>
-          <Field label="Ед.">
-            <TextInput value={item.unit} onChange={(event) => update(item.id, { unit: event.target.value })} />
-          </Field>
-          <Field label="Кол-во">
-            <TextInput
-              type="number"
-              min="0"
-              step="0.01"
-              value={item.quantity}
-              onChange={(event) => update(item.id, { quantity: Number(event.target.value) })}
-            />
-          </Field>
-          <Field label="Цена, ₽">
-            <TextInput
-              type="number"
-              min="0"
-              step="0.01"
-              value={item.price}
-              onChange={(event) => update(item.id, { price: Number(event.target.value) })}
-            />
-          </Field>
-          <div className="field">
-            <span>Сумма</span>
-            <strong>{formatMoney(lineTotal(item))} ₽</strong>
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={() => onChange(items.filter((row) => row.id !== item.id))}
-              disabled={items.length === 1}
-            >
-              Удалить
-            </button>
+        <div className="item-card" key={item.id}>
+          <div className="item-card-head">
+            <span className="item-index">Позиция {index + 1}</span>
+            <div className="item-head-right">
+              <strong className="num item-subtotal">{formatMoney(lineTotal(item))} ₽</strong>
+              <button
+                type="button"
+                className="btn-icon-remove"
+                onClick={() => onChange(items.filter((row) => row.id !== item.id))}
+                disabled={items.length === 1}
+                aria-label={`Удалить позицию ${index + 1}`}
+                title="Удалить позицию"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          <div className="item-card-fields">
+            <Field label="Наименование работы или услуги" span2>
+              <TextInput
+                value={item.name}
+                onChange={(event) => update(item.id, { name: event.target.value })}
+                placeholder="Например: Дизайн посадочной страницы"
+              />
+            </Field>
+            <div className="item-nums-row">
+              <Field label="Ед.">
+                <TextInput value={item.unit} onChange={(event) => update(item.id, { unit: event.target.value })} />
+              </Field>
+              <Field label="Кол-во">
+                <TextInput
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={item.quantity}
+                  onChange={(event) => update(item.id, { quantity: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label="Цена, ₽">
+                <TextInput
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={item.price}
+                  onChange={(event) => update(item.id, { price: Number(event.target.value) })}
+                />
+              </Field>
+            </div>
           </div>
         </div>
       ))}
-      <button type="button" className="btn-secondary" onClick={() => onChange([...items, emptyItem()])}>
-        Добавить позицию
+      <button type="button" className="btn-secondary btn-add-item" onClick={() => onChange([...items, emptyItem()])}>
+        + Добавить позицию
       </button>
     </div>
   )

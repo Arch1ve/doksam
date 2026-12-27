@@ -1,35 +1,39 @@
 import { Link } from 'react-router-dom'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { guides } from '../content/guides'
-import { professions } from '../content/professions'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { pages } from '../seo'
 
 const toolItems = [
   {
     to: '/schet/',
-    title: 'Счёт на оплату с QR по ГОСТ',
+    badge: 'PDF + QR ГОСТ',
+    title: 'Счёт на оплату',
     text: 'Реквизиты, позиции, сумма прописью, без НДС и QR-код ST00012 в PDF.',
   },
   {
     to: '/akt/',
+    badge: 'Для ООО и ИП',
     title: 'Акт выполненных работ',
-    text: 'Закрывающий акт для ООО и ИП с автозаполнением из последнего счёта.',
+    text: 'Закрывающий акт с автозаполнением сторон и позиций из последнего счёта.',
   },
   {
     to: '/dogovor/',
+    badge: '422-ФЗ',
     title: 'Договор оказания услуг (ГПХ)',
     text: 'Шаблон договора с пунктом о статусе плательщика НПД и чеке из «Мой налог».',
   },
   {
     to: '/kalkulyator-npd/',
+    badge: '4% и 6%',
     title: 'Калькулятор налога НПД',
-    text: 'Ставки 4% и 6%, вычет 10 000 ₽, сумма на руки и обратный расчёт суммы счёта.',
+    text: 'Вычет 10 000 ₽, сумма на руки и обратный расчёт суммы счёта.',
   },
   {
     to: '/raspiska/',
+    badge: 'Наличные / перевод',
     title: 'Расписка о получении денег',
-    text: 'Подтверждение получения наличных или предоплаты: стороны, сумма прописью, дата.',
+    text: 'Подтверждение получения оплаты или предоплаты: стороны, сумма прописью, дата.',
   },
 ]
 
@@ -40,58 +44,45 @@ export function DirectoryPage() {
     <>
       <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Справочник' }]} />
 
-      <section className="hero">
-        <span className="pill">Справочник самозанятого · 422-ФЗ</span>
-        <h1>Инструменты, образцы документов и гайды для самозанятых</h1>
+      <section className="page-hero">
+        <span className="eyebrow">Справочник самозанятого · 422-ФЗ</span>
+        <h1>Инструменты, образцы документов и инструкции по НПД</h1>
         <p className="lead">
-          Все бесплатные генераторы PDF, образцы счёта, акта и договора ГПХ, инструкции по налогу НПД и подборки
-          документов для популярных профессий — на одной странице.
+          Все бесплатные генераторы PDF, образцы счёта, акта и договора ГПХ, разбор налогов 4%/6%, лимита 2,4 млн ₽
+          и платёжного QR-кода ГОСТ ST00012 — на одной странице.
         </p>
       </section>
 
-      <section className="professions" aria-label="Бесплатные генераторы и калькулятор">
-        <h2>Бесплатные генераторы и калькулятор</h2>
-        <div className="grid-tools">
+      <section className="section-block" aria-label="Бесплатные генераторы и калькулятор">
+        <div className="section-head">
+          <h2>Бесплатные генераторы и калькулятор</h2>
+        </div>
+        <div className="tools-grid">
           {toolItems.map((tool) => (
-            <article className="card" key={tool.to}>
+            <Link className="tool-card" key={tool.to} to={tool.to}>
+              <div className="tool-card-top">
+                <span className="card-badge">{tool.badge}</span>
+              </div>
               <h3>{tool.title}</h3>
               <p>{tool.text}</p>
-              <Link className="btn" to={tool.to}>
-                Открыть
-              </Link>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="professions" aria-label="Образцы документов и инструкции">
-        <h2>Образцы документов и инструкции по НПД</h2>
-        <p className="lead">
-          Подробные разборы с таблицами реквизитов, примерами формулировок и быстрым переходом в генератор.
-        </p>
-        <div className="grid-professions">
-          {guides.map((guide) => (
-            <Link key={guide.slug} to={'/' + guide.slug + '/'} className="card profession-card">
-              <span className="card-badge">{guide.badge}</span>
-              <h3>{guide.short}</h3>
-              <p>{guide.lead}</p>
-              <span>Читать образец →</span>
+              <span className="tool-link">Открыть инструмент →</span>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="professions" aria-label="Документы по профессиям">
-        <h2>Документы по профессиям</h2>
-        <p className="lead">
-          Примеры наименований услуг, нюансы работы с физлицами и ООО и готовые ссылки с предзаполнением.
-        </p>
-        <div className="grid-professions">
-          {professions.map((profession) => (
-            <Link key={profession.slug} to={'/' + profession.slug + '/'} className="card profession-card">
-              <h3>{profession.short}</h3>
-              <p>{profession.service}</p>
-              <span>Открыть подборку →</span>
+      <section className="section-block" aria-label="Образцы документов и инструкции">
+        <div className="section-head">
+          <h2>Образцы документов и инструкции по НПД</h2>
+          <p>Подробные разборы с таблицами реквизитов, примерами формулировок и быстрым переходом в генератор.</p>
+        </div>
+        <div className="guides-grid">
+          {guides.map((guide) => (
+            <Link key={guide.slug} to={`/${guide.slug}/`} className="guide-card">
+              <span className="card-badge">{guide.badge}</span>
+              <h3>{guide.short}</h3>
+              <p>{guide.lead}</p>
+              <span className="tool-link">Читать образец →</span>
             </Link>
           ))}
         </div>

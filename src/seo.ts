@@ -1,7 +1,6 @@
 import { guides, type Guide } from './content/guides'
-import { professions, type Profession } from './content/professions'
 
-export type PageKind = 'home' | 'tool' | 'guide' | 'profession' | 'collection' | 'webpage'
+export type PageKind = 'home' | 'tool' | 'guide' | 'collection' | 'webpage'
 
 export interface SeoBreadcrumb {
   name: string
@@ -301,26 +300,6 @@ export const pages: Record<string, PageSeo> = {
   },
 }
 
-export function professionSeo(profession: Profession): PageSeo {
-  return {
-    path: `/${profession.slug}/`,
-    kind: 'profession',
-    ogType: 'article',
-    priority: '0.75',
-    changefreq: 'monthly',
-    lastmod: LAST_MOD,
-    rssCategory: 'По профессиям',
-    title: profession.title,
-    description: profession.description,
-    breadcrumbs: [
-      { name: 'Главная', path: '/' },
-      { name: 'Справочник', path: '/spravochnik/' },
-      { name: profession.short, path: `/${profession.slug}/` },
-    ],
-    faq: profession.faq,
-  }
-}
-
 export function guideSeo(guide: Guide): PageSeo {
   return {
     path: `/${guide.slug}/`,
@@ -358,7 +337,6 @@ export function getAllSeoPages(): PageSeo[] {
     pages.npd,
     pages.spravochnik,
     ...guides.map(guideSeo),
-    ...professions.map(professionSeo),
     pages.privacy,
   ]
 }
@@ -419,7 +397,7 @@ export function buildJsonLd(page: PageSeo): Array<Record<string, unknown>> {
     })
   }
 
-  if (page.kind === 'guide' || page.kind === 'profession') {
+  if (page.kind === 'guide') {
     schemas.push({
       '@context': 'https://schema.org',
       '@type': 'Article',
@@ -446,7 +424,6 @@ export function buildJsonLd(page: PageSeo): Array<Record<string, unknown>> {
       pages.npd,
       pages.raspiska,
       ...guides.map(guideSeo),
-      ...professions.map(professionSeo),
     ]
     schemas.push({
       '@context': 'https://schema.org',

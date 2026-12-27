@@ -8,10 +8,8 @@ import { ContractPage } from './pages/ContractPage'
 import { ReceiptPage } from './pages/ReceiptPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { NpdCalculatorPage } from './pages/NpdCalculatorPage'
-import { ProfessionPage } from './pages/ProfessionPage'
 import { GuidePage } from './pages/GuidePage'
 import { DirectoryPage } from './pages/DirectoryPage'
-import { professions } from './content/professions'
 import { guides } from './content/guides'
 
 export default function App() {
@@ -29,9 +27,6 @@ export default function App() {
           <Route path="/spravochnik" element={<DirectoryPage />} />
           {guides.map((guide) => (
             <Route key={guide.slug} path={`/${guide.slug}`} element={<GuidePage />} />
-          ))}
-          {professions.map((profession) => (
-            <Route key={profession.slug} path={`/${profession.slug}`} element={<ProfessionPage />} />
           ))}
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
