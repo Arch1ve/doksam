@@ -11,7 +11,7 @@ export function sampleInvoice(number: string): InvoiceData {
       inn: '500100732259',
       bankName: 'ПАО Сбербанк',
       bik: '044525225',
-      account: '40817810000000000001',
+      account: '40817810700000000001',
       corrAccount: '30101810400000000225',
       address: 'г. Москва',
       phone: '+7 900 000-00-00',

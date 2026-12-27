@@ -47,11 +47,87 @@ export function bikHint(value: string): string | null {
   return null
 }
 
-export function accountHint(value: string, label: string): string | null {
+const CBR_WEIGHTS = [7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1, 3, 7, 1]
+
+function cbrKeyOk(prefix: string, account: string): boolean {
+  const digits = prefix + account
+  if (digits.length !== 23 || !/^\d{23}$/.test(digits)) return false
+  let sum = 0
+  for (let i = 0; i < 23; i += 1) {
+    sum += (Number(digits[i]) * CBR_WEIGHTS[i]) % 10
+  }
+  return sum % 10 === 0
+}
+
+/** Контрольный ключ расчётного счёта: последние 3 цифры БИК + 20 цифр счёта. */
+export function isValidAccount(account: string, bik: string): boolean {
+  const acc = digitsOnly(account)
+  const bic = digitsOnly(bik)
+  if (acc.length !== 20 || !isValidBik(bic)) return false
+  return cbrKeyOk(bic.slice(6, 9), acc)
+}
+
+/** Контрольный ключ корр. счёта: «0» + 5-я и 6-я цифры БИК + 20 цифр счёта. */
+export function isValidCorrAccount(corrAccount: string, bik: string): boolean {
+  const acc = digitsOnly(corrAccount)
+  const bic = digitsOnly(bik)
+  if (acc.length !== 20 || !isValidBik(bic)) return false
+  return cbrKeyOk('0' + bic.slice(4, 6), acc)
+}
+
+export function accountHint(value: string, label: string, bik?: string): string | null {
   const account = digitsOnly(value)
   if (!account) return null
   if (account.length !== 20) {
     return `${label} обычно содержит 20 цифр.`
+  }
+  if (bik && isValidBik(bik) && !isValidAccount(account, bik)) {
+    return 'Контрольный ключ расчётного счёта не сходится с БИК — проверьте цифры, банк может отклонить платёж.'
+  }
+  return null
+}
+
+export function corrAccountHint(value: string, bik?: string): string | null {
+  const account = digitsOnly(value)
+  if (!account) return null
+  if (account.length !== 20) {
+    return 'Корр. счёт обычно содержит 20 цифр.'
+  }
+  if (bik && isValidBik(bik) && !isValidCorrAccount(account, bik)) {
+    return 'Контрольный ключ корр. счёта не сходится с БИК — проверьте цифры, банк может отклонить платёж.'
+  }
+  return null
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+export function emailHint(value: string): string | null {
+  const email = value.trim()
+  if (!email) return null
+  if (!EMAIL_RE.test(email)) {
+    return 'Проверьте формат электронной почты (например, name@example.com).'
+  }
+  return null
+}
+
+export function phoneHint(value: string): string | null {
+  if (!value.trim()) return null
+  const digits = digitsOnly(value)
+  if (digits.length < 10 || digits.length > 15) {
+    return 'Проверьте номер телефона (обычно 11 цифр, начиная с +7 или 8).'
+  }
+  if (digits.length === 11 && digits[0] !== '7' && digits[0] !== '8') {
+    return 'Проверьте номер телефона (обычно 11 цифр, начиная с +7 или 8).'
+  }
+  return null
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+export function dateRangeHint(startDate: string, endDate: string): string | null {
+  if (!ISO_DATE.test(startDate) || !ISO_DATE.test(endDate)) return null
+  if (endDate < startDate) {
+    return 'Дата окончания раньше даты начала работ — проверьте сроки.'
   }
   return null
 }

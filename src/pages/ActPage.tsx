@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Breadcrumbs } from '../components/Breadcrumbs'
+import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
 import { usePageSeo } from '../hooks/usePageSeo'
+import { actDownloadWarnings } from '../lib/documentWarnings'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney, itemsTotal } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
@@ -78,6 +80,8 @@ export function ActPage() {
     if (fromInvoice) clearFromInvoiceFlag()
   }, [prefill, fromInvoice])
   const [busy, setBusy] = useState(false)
+  const downloadWarnings = actDownloadWarnings(data)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings)
   const lastInvoice = loadLastInvoice()
   const total = useMemo(() => itemsTotal(data.items), [data.items])
 
@@ -259,8 +263,16 @@ export function ActPage() {
               <span className="status-pill status-pill-ok">Без НДС</span>
             </div>
             <div className="summary-words">{rublesInWords(total)}</div>
+            {downloadConfirm.show ? (
+              <DownloadWarning
+                warnings={downloadWarnings}
+                busy={busy}
+                placement="summary"
+                onConfirm={() => downloadConfirm.confirmAnyway(download)}
+              />
+            ) : null}
             <div className="summary-actions">
-              <button type="button" className="btn btn-lg btn-full" onClick={download} disabled={busy}>
+              <button type="button" className="btn btn-lg btn-full" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
                 {busy ? 'Собираю PDF...' : 'Скачать PDF'}
               </button>
               <button type="button" className="btn-ghost" onClick={() => window.print()}>
@@ -342,12 +354,20 @@ export function ActPage() {
       <Faq page={pages.akt} />
       <Related current="/akt/" />
 
+      {downloadConfirm.show ? (
+        <DownloadWarning
+          warnings={downloadWarnings}
+          busy={busy}
+          placement="mobile"
+          onConfirm={() => downloadConfirm.confirmAnyway(download)}
+        />
+      ) : null}
       <div className="mobile-action-bar no-print">
         <div>
           <div className="mobile-bar-label">Сумма по акту</div>
           <div className="mobile-bar-total num">{formatMoney(total)} ₽</div>
         </div>
-        <button type="button" className="btn" onClick={download} disabled={busy}>
+        <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
           {busy ? 'Собираю...' : 'Скачать PDF'}
         </button>
       </div>

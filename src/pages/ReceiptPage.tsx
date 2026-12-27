@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Breadcrumbs } from '../components/Breadcrumbs'
+import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
 import { Related } from '../components/Related'
 import { usePageSeo } from '../hooks/usePageSeo'
+import { receiptDownloadWarnings } from '../lib/documentWarnings'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
@@ -44,6 +46,8 @@ export function ReceiptPage() {
     if (hasPrefill(prefill)) clearPrefillParams()
   }, [prefill])
   const [busy, setBusy] = useState(false)
+  const downloadWarnings = receiptDownloadWarnings(data)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings)
 
   useEffect(() => {
     saveDraft('receiptDraft', data)
@@ -193,8 +197,16 @@ export function ReceiptPage() {
               <span className="status-pill status-pill-ok">PDF готов</span>
             </div>
             <div className="summary-words">{rublesInWords(data.amount)}</div>
+            {downloadConfirm.show ? (
+              <DownloadWarning
+                warnings={downloadWarnings}
+                busy={busy}
+                placement="summary"
+                onConfirm={() => downloadConfirm.confirmAnyway(download)}
+              />
+            ) : null}
             <div className="summary-actions">
-              <button type="button" className="btn btn-lg btn-full" onClick={download} disabled={busy}>
+              <button type="button" className="btn btn-lg btn-full" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
                 {busy ? 'Собираю PDF...' : 'Скачать PDF'}
               </button>
               <button type="button" className="btn-ghost" onClick={() => window.print()}>
@@ -235,12 +247,20 @@ export function ReceiptPage() {
       <Faq page={pages.raspiska} />
       <Related current="/raspiska/" />
 
+      {downloadConfirm.show ? (
+        <DownloadWarning
+          warnings={downloadWarnings}
+          busy={busy}
+          placement="mobile"
+          onConfirm={() => downloadConfirm.confirmAnyway(download)}
+        />
+      ) : null}
       <div className="mobile-action-bar no-print">
         <div>
           <div className="mobile-bar-label">Сумма</div>
           <div className="mobile-bar-total num">{formatMoney(data.amount)} ₽</div>
         </div>
-        <button type="button" className="btn" onClick={download} disabled={busy}>
+        <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
           {busy ? 'Собираю...' : 'Скачать PDF'}
         </button>
       </div>

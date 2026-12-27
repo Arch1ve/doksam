@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
+import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
 import { usePageSeo } from '../hooks/usePageSeo'
@@ -26,7 +27,8 @@ import {
 } from '../lib/storage'
 import type { Counterparty, InvoiceData, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
-import { accountHint, bikHint, innHint } from '../lib/validators'
+import { invoiceDownloadWarnings } from '../lib/documentWarnings'
+import { accountHint, bikHint, corrAccountHint, emailHint, innHint, phoneHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
 
@@ -63,6 +65,8 @@ export function InvoicePage() {
   const [busy, setBusy] = useState(false)
   const [qrUrl, setQrUrl] = useState('')
   const [savedNotice, setSavedNotice] = useState(false)
+  const downloadWarnings = invoiceDownloadWarnings(data)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings)
   const total = useMemo(() => itemsTotal(data.items), [data.items])
   const qrInput = {
     name: data.seller.name,
@@ -215,14 +219,14 @@ export function InvoicePage() {
                   placeholder="9 цифр"
                 />
               </Field>
-              <Field label="Расчётный счёт" hint={accountHint(data.seller.account, 'Расчётный счёт')}>
+              <Field label="Расчётный счёт" hint={accountHint(data.seller.account, 'Расчётный счёт', data.seller.bik)}>
                 <TextInput
                   value={data.seller.account}
                   onChange={(e) => patchSeller({ account: e.target.value })}
                   placeholder="20 цифр"
                 />
               </Field>
-              <Field label="Корр. счёт" span2 hint={accountHint(data.seller.corrAccount, 'Корр. счёт')}>
+              <Field label="Корр. счёт" span2 hint={corrAccountHint(data.seller.corrAccount, data.seller.bik)}>
                 <TextInput
                   value={data.seller.corrAccount}
                   onChange={(e) => patchSeller({ corrAccount: e.target.value })}
@@ -236,14 +240,14 @@ export function InvoicePage() {
                   placeholder="Город"
                 />
               </Field>
-              <Field label="Телефон">
+              <Field label="Телефон" hint={phoneHint(data.seller.phone)}>
                 <TextInput
                   value={data.seller.phone}
                   onChange={(e) => patchSeller({ phone: e.target.value })}
                   placeholder="+7 (000) 000-00-00"
                 />
               </Field>
-              <Field label="Эл. почта">
+              <Field label="Эл. почта" hint={emailHint(data.seller.email)}>
                 <TextInput
                   value={data.seller.email}
                   onChange={(e) => patchSeller({ email: e.target.value })}
@@ -372,8 +376,16 @@ export function InvoicePage() {
               </span>
             </div>
             <div className="summary-words">{rublesInWords(total)}</div>
+            {downloadConfirm.show ? (
+              <DownloadWarning
+                warnings={downloadWarnings}
+                busy={busy}
+                placement="summary"
+                onConfirm={() => downloadConfirm.confirmAnyway(download)}
+              />
+            ) : null}
             <div className="summary-actions">
-              <button type="button" className="btn btn-lg btn-full" onClick={download} disabled={busy}>
+              <button type="button" className="btn btn-lg btn-full" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
                 {busy ? 'Собираю PDF...' : 'Скачать PDF'}
               </button>
               <button type="button" className="btn-ghost" onClick={() => window.print()}>
@@ -492,12 +504,20 @@ export function InvoicePage() {
       <Faq page={pages.schet} />
       <Related current="/schet/" />
 
+      {downloadConfirm.show ? (
+        <DownloadWarning
+          warnings={downloadWarnings}
+          busy={busy}
+          placement="mobile"
+          onConfirm={() => downloadConfirm.confirmAnyway(download)}
+        />
+      ) : null}
       <div className="mobile-action-bar no-print">
         <div>
           <div className="mobile-bar-label">Итого</div>
           <div className="mobile-bar-total num">{formatMoney(total)} ₽</div>
         </div>
-        <button type="button" className="btn" onClick={download} disabled={busy}>
+        <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
           {busy ? 'Собираю...' : 'Скачать PDF'}
         </button>
       </div>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Breadcrumbs } from '../components/Breadcrumbs'
+import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
 import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
 import { Related } from '../components/Related'
 import { usePageSeo } from '../hooks/usePageSeo'
+import { contractDownloadWarnings } from '../lib/documentWarnings'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
@@ -12,7 +14,7 @@ import { statusLabel, statusShort } from '../lib/status'
 import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, mergeProfile } from '../lib/storage'
 import type { ContractData, Counterparty, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptySeller } from '../lib/types'
-import { innHint } from '../lib/validators'
+import { dateRangeHint, innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
 
@@ -48,6 +50,8 @@ export function ContractPage() {
     if (hasPrefill(prefill)) clearPrefillParams()
   }, [prefill])
   const [busy, setBusy] = useState(false)
+  const downloadWarnings = contractDownloadWarnings(data)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings)
 
   useEffect(() => {
     saveDraft('contractDraft', data)
@@ -215,7 +219,7 @@ export function ContractPage() {
                   onChange={(e) => setData({ ...data, startDate: e.target.value })}
                 />
               </Field>
-              <Field label="Дата окончания">
+              <Field label="Дата окончания" hint={dateRangeHint(data.startDate, data.endDate)}>
                 <TextInput
                   type="date"
                   value={data.endDate}
@@ -254,8 +258,16 @@ export function ContractPage() {
               <span className="status-pill status-pill-ok">{data.contractor.status === 'self_employed' ? '422-ФЗ · НПД' : statusShort(data.contractor.status)}</span>
             </div>
             <div className="summary-words">{rublesInWords(data.price)}</div>
+            {downloadConfirm.show ? (
+              <DownloadWarning
+                warnings={downloadWarnings}
+                busy={busy}
+                placement="summary"
+                onConfirm={() => downloadConfirm.confirmAnyway(download)}
+              />
+            ) : null}
             <div className="summary-actions">
-              <button type="button" className="btn btn-lg btn-full" onClick={download} disabled={busy}>
+              <button type="button" className="btn btn-lg btn-full" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
                 {busy ? 'Собираю PDF...' : 'Скачать PDF'}
               </button>
               <button type="button" className="btn-ghost" onClick={() => window.print()}>
@@ -307,12 +319,20 @@ export function ContractPage() {
       <Faq page={pages.dogovor} />
       <Related current="/dogovor/" />
 
+      {downloadConfirm.show ? (
+        <DownloadWarning
+          warnings={downloadWarnings}
+          busy={busy}
+          placement="mobile"
+          onConfirm={() => downloadConfirm.confirmAnyway(download)}
+        />
+      ) : null}
       <div className="mobile-action-bar no-print">
         <div>
           <div className="mobile-bar-label">Стоимость</div>
           <div className="mobile-bar-total num">{formatMoney(data.price)} ₽</div>
         </div>
-        <button type="button" className="btn" onClick={download} disabled={busy}>
+        <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
           {busy ? 'Собираю...' : 'Скачать PDF'}
         </button>
       </div>
