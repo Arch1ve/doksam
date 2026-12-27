@@ -6,6 +6,8 @@ import { Field, TextArea, TextInput } from '../components/Fields'
 import { DownloadLabel, ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
+import { AnswerFacts, AnswerLead } from '../components/AnswerBlock'
+import { pageAnswers } from '../content/answers'
 import { useClients } from '../hooks/useClients'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { actDownloadWarnings } from '../lib/documentWarnings'
@@ -132,6 +134,7 @@ export function ActPage() {
         onReset={() => replaceForm(blankAct(), false)}
         canReset={Boolean(data.client.name.trim() || data.items.some((item) => item.name.trim() || item.price > 0))}
       />
+      <AnswerLead block={pageAnswers['/akt/']} />
 
       {isSample ? null : imported !== null ? (
         <div className="mvp-notice no-print" role="status">
@@ -279,6 +282,9 @@ export function ActPage() {
         </aside>
       </div>
 
+      <AnswerFacts
+        block={{ ...pageAnswers['/akt/'], stepsTitle: pages.akt.howTo?.name, steps: pages.akt.howTo?.steps }}
+      />
       <Faq page={pages.akt} />
       <Related current="/akt/" />
 

@@ -56,3 +56,62 @@ describe('SEO route manifest & Schema.org JSON-LD', () => {
     }
   })
 })
+
+describe('Оптимизация под нейросети (answer engines)', () => {
+  const decode = (s: string) =>
+    s
+      .replace(/<!--.*?-->/g, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&quot;/g, '"')
+      .replace(/&#x27;/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  it('кладёт прямой ответ и дату обновления в SSR HTML страниц инструментов и статей', () => {
+    for (const page of getAllSeoPages()) {
+      if (page.kind !== 'tool' && page.kind !== 'guide' && page.kind !== 'collection') continue
+      const html = renderRoute(page.path)
+      expect(html, page.path).toContain('data-answer="true"')
+      expect(html, page.path).toContain('Обновлено: <time dateTime="2026-12-27">27.12.2026</time>')
+    }
+  })
+
+  it('добавляет dateModified во все JSON-LD узлы страницы', () => {
+    for (const page of getAllSeoPages()) {
+      for (const schema of buildJsonLd(page)) {
+        expect(schema.dateModified, page.path + ' ' + String(schema['@type'])).toBe('2026-12-27')
+      }
+    }
+  })
+
+  it('FAQPage JSON-LD совпадает с видимыми вопросами и ответами', () => {
+    for (const page of getAllSeoPages()) {
+      const faq = buildJsonLd(page).find((s) => s['@type'] === 'FAQPage') as
+        | { mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }> }
+        | undefined
+      if (!page.faq?.length) {
+        expect(faq).toBeUndefined()
+        continue
+      }
+      const html = renderRoute(page.path)
+      const faqHtml = html.slice(html.indexOf('<section class="faq'))
+      const visible = [...faqHtml.matchAll(/<summary>(.*?)<\/summary>\s*<p>(.*?)<\/p>/gs)].map((m) => [decode(m[1]), decode(m[2])])
+      expect(faq?.mainEntity.map((q) => [q.name, q.acceptedAnswer.text])).toEqual(page.faq.map((f) => [f.question, f.answer]))
+      for (const item of page.faq) {
+        expect(visible, page.path + ' ' + item.question).toContainEqual([item.question, item.answer])
+      }
+    }
+  })
+
+  it('шаги HowTo из JSON-LD видны на страницах инструментов', () => {
+    for (const page of getAllSeoPages()) {
+      if (page.kind !== 'tool' || !page.howTo) continue
+      const text = decode(renderRoute(page.path))
+      for (const step of page.howTo.steps) {
+        expect(text, page.path).toContain(step.name)
+        expect(text, page.path).toContain(step.text)
+      }
+    }
+  })
+})

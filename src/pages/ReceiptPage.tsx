@@ -4,6 +4,8 @@ import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
 import { DownloadLabel, DocMeta, More, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { Related } from '../components/Related'
+import { AnswerFacts, AnswerLead } from '../components/AnswerBlock'
+import { pageAnswers } from '../content/answers'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { receiptDownloadWarnings } from '../lib/documentWarnings'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
@@ -91,6 +93,7 @@ export function ReceiptPage() {
         onReset={() => replaceForm(blankReceipt(), false)}
         canReset={Boolean(data.payerName.trim() || data.purpose.trim() || data.amount > 0)}
       />
+      <AnswerLead block={pageAnswers['/raspiska/']} />
 
       <div className="workspace">
         <div className="form-stack no-print" key={formKey}>
@@ -187,6 +190,9 @@ export function ReceiptPage() {
         </aside>
       </div>
 
+      <AnswerFacts
+        block={{ ...pageAnswers['/raspiska/'], stepsTitle: pages.raspiska.howTo?.name, steps: pages.raspiska.howTo?.steps }}
+      />
       <Faq page={pages.raspiska} />
       <Related current="/raspiska/" />
 

@@ -66,6 +66,11 @@ export const pages: Record<string, PageSeo> = {
         question: 'Как сделать акт к счёту?',
         answer: 'На странице счёта нажмите «Создать акт». Стороны, услуги и сумма перенесутся сами. Можно и сразу скачать счёт и акт одним файлом.',
       },
+      {
+        question: 'Сколько налога платит самозанятый?',
+        answer:
+          '4% с доходов от физических лиц и 6% с доходов от организаций и ИП. Налоговый вычет 10 000 ₽ снижает ставки до 3% и 4%, пока не закончится. Лимит дохода — 2,4 млн ₽ за календарный год.',
+      },
     ],
   },
   schet: {
@@ -262,9 +267,9 @@ export const pages: Record<string, PageSeo> = {
     changefreq: 'weekly',
     lastmod: LAST_MOD,
     rssCategory: 'Справочник',
-    title: 'Справочник самозанятого: образцы счёта, акта, договора и подборки по профессиям | ДокСам',
+    title: 'Справочник самозанятого: образцы счёта, акта, договора и инструкции по НПД | ДокСам',
     description:
-      'Все бесплатные инструменты ДокСам, образцы счёта, акта и договора ГПХ для самозанятых (422-ФЗ), разбор налогов 4%/6% и подборки документов для 10 профессий.',
+      'Все бесплатные инструменты ДокСам, образцы счёта, акта и договора ГПХ для самозанятых (422-ФЗ), разбор налогов 4%/6%, вычета 10 000 ₽ и лимита 2,4 млн ₽.',
     breadcrumbs: [
       { name: 'Главная', path: '/' },
       { name: 'Справочник', path: '/spravochnik/' },
@@ -484,6 +489,11 @@ export function buildJsonLd(page: PageSeo): Array<Record<string, unknown>> {
         item: absoluteUrl(crumb.path),
       })),
     })
+  }
+
+  const dateModified = page.lastmod ?? LAST_MOD
+  for (const schema of schemas) {
+    if (schema.dateModified === undefined) schema.dateModified = dateModified
   }
 
   return schemas

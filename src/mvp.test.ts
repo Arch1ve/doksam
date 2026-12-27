@@ -8,7 +8,8 @@ describe('simplified MVP', () => {
     expect(html).toContain('Счёт и акт для самозанятого за минуту')
     expect(html).toContain('Создать счёт')
     expect(html).not.toContain('href="/dlya-')
-    expect(pages.home.faq).toHaveLength(3)
+    expect(pages.home.faq?.length).toBeGreaterThanOrEqual(3)
+    expect(pages.home.faq?.length).toBeLessThanOrEqual(4)
   })
 
   it('keeps links to every tool on the home page', () => {

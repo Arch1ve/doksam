@@ -1,6 +1,8 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
+import { AnswerFacts, AnswerLead } from '../components/AnswerBlock'
+import { guideAnswers } from '../content/answers'
 import { guideBySlug, guides } from '../content/guides'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { guideSeo } from '../seo'
@@ -44,6 +46,7 @@ function GuideView({ guide }: { guide: NonNullable<ReturnType<typeof guideBySlug
             </Link>
           ))}
         </div>
+        <AnswerLead block={guideAnswers[guide.slug]} date={guide.updatedAt} />
       </section>
 
       <article className="panel prose-card">
@@ -102,9 +105,9 @@ function GuideView({ guide }: { guide: NonNullable<ReturnType<typeof guideBySlug
             </div>
           </div>
 
+          <AnswerFacts block={guideAnswers[guide.slug]} showUpdated={false} />
           <p className="muted-note">
-            Материал обновлён 27.12.2026. Носит справочный характер и не является юридической или налоговой
-            консультацией.
+            Материал носит справочный характер и не является юридической или налоговой консультацией.
           </p>
         </div>
       </article>
