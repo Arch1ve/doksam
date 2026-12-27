@@ -68,12 +68,20 @@ describe('Оптимизация под нейросети (answer engines)', ()
       .replace(/\s+/g, ' ')
       .trim()
 
-  it('кладёт прямой ответ и дату обновления в SSR HTML страниц инструментов и статей', () => {
+  it('не показывает блоки «Коротко» и строку «Обновлено:» вверху страниц', () => {
     for (const page of getAllSeoPages()) {
-      if (page.kind !== 'tool' && page.kind !== 'guide' && page.kind !== 'collection') continue
       const html = renderRoute(page.path)
-      expect(html, page.path).toContain('data-answer="true"')
-      expect(html, page.path).toContain('Обновлено: <time dateTime="2026-12-27">27.12.2026</time>')
+      expect(html, page.path).not.toContain('data-answer="true"')
+      expect(html, page.path).not.toContain('answer-lead')
+      expect(html, page.path).not.toContain('Обновлено:')
+    }
+  })
+
+  it('верх страниц совпадает с продакшеном: после шапки сразу идёт форма или содержимое', () => {
+    for (const page of getAllSeoPages()) {
+      if (page.kind !== 'tool') continue
+      const html = renderRoute(page.path)
+      expect(html, page.path).not.toContain('Коротко:')
     }
   })
 

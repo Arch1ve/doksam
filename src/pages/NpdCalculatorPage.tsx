@@ -4,7 +4,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
 import { Field, TextInput } from '../components/Fields'
 import { Related } from '../components/Related'
-import { AnswerFacts, AnswerLead } from '../components/AnswerBlock'
+import { AnswerFacts } from '../components/AnswerBlock'
 import { pageAnswers } from '../content/answers'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { formatMoney } from '../lib/money'
@@ -56,7 +56,6 @@ export function NpdCalculatorPage() {
           </p>
         </div>
       </div>
-      <AnswerLead block={pageAnswers['/kalkulyator-npd/']} />
 
       <div className="workspace calc-workspace">
         <section className="form-card no-print">

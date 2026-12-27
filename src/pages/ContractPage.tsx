@@ -4,7 +4,7 @@ import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
 import { DownloadLabel, ClientFields, DocMeta, More, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { Related } from '../components/Related'
-import { AnswerFacts, AnswerLead } from '../components/AnswerBlock'
+import { AnswerFacts } from '../components/AnswerBlock'
 import { pageAnswers } from '../content/answers'
 import { useClients } from '../hooks/useClients'
 import { usePageSeo } from '../hooks/usePageSeo'
@@ -104,7 +104,6 @@ export function ContractPage() {
         onReset={() => replaceForm(blankContract(), false)}
         canReset={Boolean(data.client.name.trim() || data.subject.trim() || data.price > 0)}
       />
-      <AnswerLead block={pageAnswers['/dogovor/']} />
 
       <div className="workspace">
         <div className="form-stack no-print" key={formKey}>

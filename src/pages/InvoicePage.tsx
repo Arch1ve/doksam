@@ -6,7 +6,7 @@ import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarni
 import { DownloadLabel, ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
-import { AnswerFacts, AnswerLead } from '../components/AnswerBlock'
+import { AnswerFacts } from '../components/AnswerBlock'
 import { pageAnswers } from '../content/answers'
 import { useClients } from '../hooks/useClients'
 import { usePageSeo } from '../hooks/usePageSeo'
@@ -170,7 +170,6 @@ export function InvoicePage() {
         onReset={() => replaceForm(blankInvoice(), false)}
         canReset={hasInvoiceContent(data)}
       />
-      <AnswerLead block={pageAnswers['/schet/']} />
 
       <div className="workspace">
         <div className="form-stack no-print" key={formKey}>

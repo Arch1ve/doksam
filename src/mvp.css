@@ -431,11 +431,6 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .seg-btn { min-width: 0; padding: 9px 6px; }
 
 /* Answer-first блоки для нейросетей */
-.answer-lead { margin: 10px 0 0; max-width: 72ch; }
-.answer-lead p { margin: 0; color: var(--text, #0f172a); font-size: 0.98rem; line-height: 1.5; }
-.answer-lead .answer-updated { margin-top: 4px; }
-.mvp-tool-header + .answer-lead, .tool-header + .answer-lead { margin: -4px 0 16px; }
-.answer-updated { margin: 6px 0 0; color: var(--muted); font-size: 0.85rem; }
 .answer-facts { margin-top: 40px; max-width: 760px; }
 .answer-facts h2 { font-size: 1.2rem; margin: 0 0 10px; }
 .answer-facts h2 + .table-wrap, .answer-facts .table-wrap { margin-bottom: 12px; }
@@ -445,7 +440,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .answer-sources { color: var(--muted); font-size: 0.9rem; margin: 8px 0 0; }
 .answer-sources a { color: var(--muted); }
 .prose-card .answer-sources { margin-top: 12px; }
-@media print { .answer-lead, .answer-facts { display: none; } }
+@media print { .answer-facts { display: none; } }
 
 /* Таблица ставок НПД: на телефоне строки складываются в компактные блоки, без горизонтальной прокрутки */
 @media (max-width: 640px) {

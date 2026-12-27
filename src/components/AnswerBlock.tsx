@@ -1,41 +1,14 @@
-import { formatUpdatedRu, UPDATED_AT, type AnswerBlock as AnswerBlockData } from '../content/answers'
-
-/** Строка «Обновлено: дд.мм.гггг» с машиночитаемой датой. */
-export function UpdatedNote({ date = UPDATED_AT }: { date?: string }) {
-  return (
-    <p className="answer-updated">
-      Обновлено: <time dateTime={date}>{formatUpdatedRu(date)}</time>
-    </p>
-  )
-}
-
-/** Прямой ответ в начале страницы (answer-first) для нейросетей и читателей. */
-export function AnswerLead({ block, date }: { block?: AnswerBlockData; date?: string }) {
-  if (!block) return null
-  return (
-    <div className="answer-lead" data-answer="true">
-      <p>
-        <strong>Коротко: </strong>
-        {block.answer}
-      </p>
-      <UpdatedNote date={date} />
-    </div>
-  )
-}
+import type { AnswerBlock as AnswerBlockData } from '../content/answers'
 
 /** Ключевые факты списком или таблицей, видимые шаги HowTo и официальные источники. */
 export function AnswerFacts({
   block,
-  date,
-  showUpdated = true,
 }: {
   block?: AnswerBlockData
-  date?: string
-  showUpdated?: boolean
 }) {
   if (!block) return null
   const hasBody = block.facts?.length || block.table || block.steps?.length || block.sources?.length
-  if (!hasBody && !showUpdated) return null
+  if (!hasBody) return null
   return (
     <section className="answer-facts no-print" aria-label={block.factsTitle ?? 'Коротко о главном'}>
       {block.factsTitle && (block.facts?.length || block.table) ? <h2>{block.factsTitle}</h2> : null}
@@ -93,7 +66,6 @@ export function AnswerFacts({
           .
         </p>
       ) : null}
-      {showUpdated ? <UpdatedNote date={date} /> : null}
     </section>
   )
 }

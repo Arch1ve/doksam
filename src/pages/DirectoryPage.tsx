@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Breadcrumbs } from '../components/Breadcrumbs'
-import { AnswerFacts, AnswerLead } from '../components/AnswerBlock'
+import { AnswerFacts } from '../components/AnswerBlock'
 import { pageAnswers } from '../content/answers'
 import { guides } from '../content/guides'
 import { usePageSeo } from '../hooks/usePageSeo'
@@ -47,7 +47,6 @@ export function DirectoryPage() {
           Все бесплатные генераторы PDF, образцы счёта, акта и договора ГПХ, разбор налогов 4%/6%, лимита 2,4 млн ₽
           и платёжного QR-кода ГОСТ ST00012 — на одной странице.
         </p>
-        <AnswerLead block={pageAnswers['/spravochnik/']} />
       </section>
 
       <section className="section-block" aria-label="Бесплатные генераторы документов">
