@@ -17,7 +17,7 @@ import {
   loadProfile,
   peekCounter,
   saveDraft,
-  saveProfile,
+  mergeProfile,
 } from '../lib/storage'
 import type { ActData, Counterparty, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
@@ -37,10 +37,31 @@ function blankAct(): ActData {
   }
 }
 
+function readFromInvoiceFlag(): boolean {
+  if (typeof window === 'undefined') return false
+  return new URLSearchParams(window.location.search).get('from') === 'schet'
+}
+
+function clearFromInvoiceFlag(): void {
+  if (typeof window === 'undefined' || !window.location.search) return
+  const params = new URLSearchParams(window.location.search)
+  if (!params.has('from')) return
+  params.delete('from')
+  const query = params.toString()
+  window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash)
+}
+
 export function ActPage() {
   usePageSeo(pages.akt)
   const [prefill] = useState(() => readPrefill())
+  const [fromInvoice] = useState(() => readFromInvoiceFlag())
   const [data, setData] = useState<ActData>(() => {
+    if (fromInvoice) {
+      const last = loadLastInvoice()
+      if (last) {
+        return invoiceToAct(last, formatDocNumber('АКТ', peekCounter('act')))
+      }
+    }
     const base = loadDraft<ActData>('actDraft') ?? blankAct()
     if (!hasPrefill(prefill)) return base
     const first = base.items[0] ?? emptyItem()
@@ -54,18 +75,20 @@ export function ActPage() {
   })
   useEffect(() => {
     if (hasPrefill(prefill)) clearPrefillParams()
-  }, [prefill])
+    if (fromInvoice) clearFromInvoiceFlag()
+  }, [prefill, fromInvoice])
   const [busy, setBusy] = useState(false)
   const lastInvoice = loadLastInvoice()
   const total = useMemo(() => itemsTotal(data.items), [data.items])
 
   useEffect(() => {
     saveDraft('actDraft', data)
-    saveProfile(data.contractor)
   }, [data])
 
-  const patchContractor = (patch: Partial<SellerProfile>) =>
+  const patchContractor = (patch: Partial<SellerProfile>) => {
+    mergeProfile(patch)
     setData((current) => ({ ...current, contractor: { ...current.contractor, ...patch } }))
+  }
   const patchClient = (patch: Partial<Counterparty>) =>
     setData((current) => ({ ...current, client: { ...current.client, ...patch } }))
 
@@ -133,7 +156,7 @@ export function ActPage() {
                 <TextInput
                   value={data.city}
                   onChange={(e) => setData({ ...data, city: e.target.value })}
-                  placeholder="г. Москва"
+                  placeholder="Город"
                 />
               </Field>
             </div>
@@ -149,7 +172,7 @@ export function ActPage() {
                 <TextInput
                   value={data.contractor.name}
                   onChange={(e) => patchContractor({ name: e.target.value })}
-                  placeholder="Иванова Анна Сергеевна"
+                  placeholder="Фамилия Имя Отчество"
                 />
               </Field>
               <Field label="Статус">
@@ -166,7 +189,7 @@ export function ActPage() {
                 <TextInput
                   value={data.contractor.inn}
                   onChange={(e) => patchContractor({ inn: e.target.value })}
-                  placeholder="500100732259"
+                  placeholder="10 или 12 цифр"
                 />
               </Field>
             </div>
@@ -182,21 +205,21 @@ export function ActPage() {
                 <TextInput
                   value={data.client.name}
                   onChange={(e) => patchClient({ name: e.target.value })}
-                  placeholder="ООО «Северная мастерская»"
+                  placeholder="Название организации или ФИО"
                 />
               </Field>
               <Field label="ИНН" hint={innHint(data.client.inn)}>
                 <TextInput
                   value={data.client.inn}
                   onChange={(e) => patchClient({ inn: e.target.value })}
-                  placeholder="7707083893"
+                  placeholder="10 или 12 цифр"
                 />
               </Field>
               <Field label="Адрес">
                 <TextInput
                   value={data.client.address}
                   onChange={(e) => patchClient({ address: e.target.value })}
-                  placeholder="г. Москва"
+                  placeholder="Город, улица, дом"
                 />
               </Field>
             </div>
@@ -220,7 +243,7 @@ export function ActPage() {
                 rows={3}
                 value={data.notes}
                 onChange={(e) => setData({ ...data, notes: e.target.value })}
-                placeholder="Например: Работы выполнены в полном объёме, стороны претензий не имеют."
+                placeholder="Комментарий или особые отметки к акту"
               />
             </Field>
           </section>

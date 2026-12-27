@@ -54,6 +54,11 @@ export function saveProfile(profile: SellerProfile): void {
   writeJson(KEYS.profile, profile)
 }
 
+export function mergeProfile(patch: Partial<SellerProfile>): void {
+  const current = loadProfile()
+  writeJson(KEYS.profile, { ...current, ...patch })
+}
+
 export function loadClients(): Counterparty[] {
   const clients = readJson<Counterparty[]>(KEYS.clients, [])
   return Array.isArray(clients) ? clients : []
@@ -61,6 +66,12 @@ export function loadClients(): Counterparty[] {
 
 export function saveClients(clients: Counterparty[]): void {
   writeJson(KEYS.clients, clients)
+}
+
+export function removeClient(id: string): Counterparty[] {
+  const clients = loadClients().filter((item) => item.id !== id)
+  saveClients(clients)
+  return clients
 }
 
 export function upsertClient(client: Counterparty): Counterparty[] {

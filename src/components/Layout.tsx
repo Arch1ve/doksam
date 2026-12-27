@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { guides } from '../content/guides'
 
 const navItems = [
@@ -12,6 +12,16 @@ const navItems = [
 ]
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0)
+    const activePill = document.querySelector('.nav-mobile-strip a.active')
+    if (activePill && typeof activePill.scrollIntoView === 'function') {
+      activePill.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' as ScrollBehavior })
+    }
+  }, [pathname, hash])
+
   return (
     <div className="app-shell">
       <header className="site-header-wrap no-print">

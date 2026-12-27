@@ -128,7 +128,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   drawText(ctx, rublesInWords(total), { size: 10 })
   if (data.seller.status === 'self_employed') {
     ctx.y -= 4
-    drawText(ctx, 'НДС не облагается: исполнитель применяет налог на профессиональный доход.', { size: 9, color: muted })
+    drawText(ctx, 'Без НДС: исполнитель применяет налог на профессиональный доход (422-ФЗ).', { size: 9, color: muted })
   }
   if (data.notes.trim()) {
     ctx.y -= 4

@@ -96,13 +96,13 @@ function HeroInvoiceMockup() {
         <div className="hero-sheet-parties">
           <div>
             <div className="hero-sheet-label">Исполнитель</div>
-            <div className="hero-sheet-val">Иванова Анна Сергеевна</div>
+            <div className="hero-sheet-val">Исполнитель (самозанятый)</div>
             <div className="hero-sheet-sub">ИНН 500100732259 · Самозанятый</div>
           </div>
           <div>
             <div className="hero-sheet-label">Заказчик</div>
-            <div className="hero-sheet-val">ООО «Северная мастерская»</div>
-            <div className="hero-sheet-sub">ИНН 7707083893 · г. Москва</div>
+            <div className="hero-sheet-val">ООО «Компания-заказчик»</div>
+            <div className="hero-sheet-sub">ИНН 7707083893</div>
           </div>
         </div>
 
@@ -116,12 +116,12 @@ function HeroInvoiceMockup() {
           </thead>
           <tbody>
             <tr>
-              <td>Дизайн лендинга</td>
+              <td>Выполнение работ по договору</td>
               <td className="num">1 усл.</td>
               <td className="num">25 000,00 ₽</td>
             </tr>
             <tr>
-              <td>Адаптация под мобильные</td>
+              <td>Консультации и сопровождение</td>
               <td className="num">3 ч.</td>
               <td className="num">4 500,00 ₽</td>
             </tr>

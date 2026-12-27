@@ -37,7 +37,7 @@ export function invoiceToAct(invoice: InvoiceData, number: string): ActData {
   return {
     number,
     date: invoice.date,
-    city: 'г. Москва',
+    city: invoice.seller.address || '',
     contractor: invoice.seller,
     client: invoice.buyer,
     items: invoice.items.map((item) => ({ ...item, id: crypto.randomUUID() })),

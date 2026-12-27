@@ -8,8 +8,8 @@ import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 import { sampleContract } from '../lib/sample'
-import { statusLabel } from '../lib/status'
-import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, saveProfile } from '../lib/storage'
+import { statusLabel, statusShort } from '../lib/status'
+import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, mergeProfile } from '../lib/storage'
 import type { ContractData, Counterparty, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptySeller } from '../lib/types'
 import { innHint } from '../lib/validators'
@@ -20,7 +20,7 @@ function blankContract(): ContractData {
   return {
     number: formatDocNumber('ДОГ', peekCounter('contract')),
     date: todayIso(),
-    city: 'г. Москва',
+    city: loadProfile().address || '',
     contractor: { ...emptySeller(), ...loadProfile() },
     client: emptyCounterparty(),
     subject: '',
@@ -51,11 +51,12 @@ export function ContractPage() {
 
   useEffect(() => {
     saveDraft('contractDraft', data)
-    saveProfile(data.contractor)
   }, [data])
 
-  const patchContractor = (patch: Partial<SellerProfile>) =>
+  const patchContractor = (patch: Partial<SellerProfile>) => {
+    mergeProfile(patch)
     setData((current) => ({ ...current, contractor: { ...current.contractor, ...patch } }))
+  }
   const patchClient = (patch: Partial<Counterparty>) =>
     setData((current) => ({ ...current, client: { ...current.client, ...patch } }))
 
@@ -126,7 +127,7 @@ export function ContractPage() {
                 <TextInput
                   value={data.contractor.name}
                   onChange={(e) => patchContractor({ name: e.target.value })}
-                  placeholder="Иванова Анна Сергеевна"
+                  placeholder="Фамилия Имя Отчество"
                 />
               </Field>
               <Field label="Статус">
@@ -143,14 +144,14 @@ export function ContractPage() {
                 <TextInput
                   value={data.contractor.inn}
                   onChange={(e) => patchContractor({ inn: e.target.value })}
-                  placeholder="500100732259"
+                  placeholder="10 или 12 цифр"
                 />
               </Field>
               <Field label="Адрес" span2>
                 <TextInput
                   value={data.contractor.address}
                   onChange={(e) => patchContractor({ address: e.target.value })}
-                  placeholder="г. Москва"
+                  placeholder="Город, улица, дом"
                 />
               </Field>
             </div>
@@ -166,21 +167,21 @@ export function ContractPage() {
                 <TextInput
                   value={data.client.name}
                   onChange={(e) => patchClient({ name: e.target.value })}
-                  placeholder="ООО «Северная мастерская»"
+                  placeholder="Название организации или ФИО"
                 />
               </Field>
               <Field label="ИНН" hint={innHint(data.client.inn)}>
                 <TextInput
                   value={data.client.inn}
                   onChange={(e) => patchClient({ inn: e.target.value })}
-                  placeholder="7707083893"
+                  placeholder="10 или 12 цифр"
                 />
               </Field>
               <Field label="Адрес">
                 <TextInput
                   value={data.client.address}
                   onChange={(e) => patchClient({ address: e.target.value })}
-                  placeholder="г. Москва"
+                  placeholder="Город, улица, дом"
                 />
               </Field>
             </div>
@@ -196,7 +197,7 @@ export function ContractPage() {
                 <TextInput
                   value={data.subject}
                   onChange={(e) => setData({ ...data, subject: e.target.value })}
-                  placeholder="дизайн и вёрстка посадочной страницы"
+                  placeholder="Наименование выполняемых работ или услуг"
                 />
               </Field>
               <Field label="Описание результата" span2>
@@ -204,7 +205,7 @@ export function ContractPage() {
                   rows={3}
                   value={data.scope}
                   onChange={(e) => setData({ ...data, scope: e.target.value })}
-                  placeholder="Исполнитель готовит макет, адаптирует его под мобильные экраны и передаёт исходники."
+                  placeholder="Краткое описание объёма работ, этапов и результата"
                 />
               </Field>
               <Field label="Дата начала">
@@ -226,8 +227,10 @@ export function ContractPage() {
                   type="number"
                   min="0"
                   step="0.01"
-                  value={data.price}
-                  onChange={(e) => setData({ ...data, price: Number(e.target.value) })}
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={data.price === 0 ? '' : data.price}
+                  onChange={(e) => setData({ ...data, price: Math.max(0, Number(e.target.value) || 0) })}
                 />
               </Field>
               <Field label="Порядок оплаты" span2>
@@ -248,7 +251,7 @@ export function ContractPage() {
                 <div className="summary-label">Стоимость по договору</div>
                 <div className="summary-amount num">{formatMoney(data.price)} ₽</div>
               </div>
-              <span className="status-pill status-pill-ok">422-ФЗ · НПД</span>
+              <span className="status-pill status-pill-ok">{data.contractor.status === 'self_employed' ? '422-ФЗ · НПД' : statusShort(data.contractor.status)}</span>
             </div>
             <div className="summary-words">{rublesInWords(data.price)}</div>
             <div className="summary-actions">
@@ -266,7 +269,7 @@ export function ContractPage() {
               <div>
                 <h3>ДОГОВОР ОКАЗАНИЯ УСЛУГ</h3>
                 <p className="preview-meta">
-                  № {data.number} от {formatDateRu(data.date)} · {data.city}
+                  № {data.number} от {formatDateRu(data.date)}{data.city ? ` · ${data.city}` : ''}
                 </p>
               </div>
               <span className="preview-tax-tag">ГПХ</span>

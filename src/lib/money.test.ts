@@ -22,4 +22,10 @@ describe('line-item totals', () => {
     expect(toKopecks(1500.5)).toBe(150050)
     expect(toKopecks(0)).toBe(0)
   })
+
+  it('clamps negative quantity and price to zero', () => {
+    expect(lineTotal({ quantity: -2, price: 1000 })).toBe(0)
+    expect(lineTotal({ quantity: 2, price: -500 })).toBe(0)
+    expect(itemsTotal([{ quantity: -1, price: 100 }, { quantity: 2, price: 300 }])).toBe(600)
+  })
 })

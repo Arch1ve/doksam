@@ -39,20 +39,22 @@ export function LineItemsEditor({
               <TextInput
                 value={item.name}
                 onChange={(event) => update(item.id, { name: event.target.value })}
-                placeholder="Например: Дизайн посадочной страницы"
+                placeholder="Наименование работы или услуги"
               />
             </Field>
             <div className="item-nums-row">
               <Field label="Ед.">
-                <TextInput value={item.unit} onChange={(event) => update(item.id, { unit: event.target.value })} />
+                <TextInput value={item.unit} onChange={(event) => update(item.id, { unit: event.target.value })} placeholder="усл." />
               </Field>
               <Field label="Кол-во">
                 <TextInput
                   type="number"
                   min="0"
                   step="0.01"
-                  value={item.quantity}
-                  onChange={(event) => update(item.id, { quantity: Number(event.target.value) })}
+                  inputMode="decimal"
+                  placeholder="1"
+                  value={item.quantity === 0 ? '' : item.quantity}
+                  onChange={(event) => update(item.id, { quantity: Math.max(0, Number(event.target.value) || 0) })}
                 />
               </Field>
               <Field label="Цена, ₽">
@@ -60,8 +62,10 @@ export function LineItemsEditor({
                   type="number"
                   min="0"
                   step="0.01"
-                  value={item.price}
-                  onChange={(event) => update(item.id, { price: Number(event.target.value) })}
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={item.price === 0 ? '' : item.price}
+                  onChange={(event) => update(item.id, { price: Math.max(0, Number(event.target.value) || 0) })}
                 />
               </Field>
             </div>

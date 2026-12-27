@@ -5,8 +5,8 @@ export function roundMoney(value: number): number {
 }
 
 export function lineTotal(item: Pick<LineItem, 'quantity' | 'price'>): number {
-  const quantity = Number.isFinite(item.quantity) ? item.quantity : 0
-  const price = Number.isFinite(item.price) ? item.price : 0
+  const quantity = Number.isFinite(item.quantity) && item.quantity > 0 ? item.quantity : 0
+  const price = Number.isFinite(item.price) && item.price > 0 ? item.price : 0
   return roundMoney(quantity * price)
 }
 

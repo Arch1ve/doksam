@@ -18,6 +18,7 @@ import {
   loadDraft,
   loadProfile,
   peekCounter,
+  removeClient,
   saveDraft,
   saveLastInvoice,
   saveProfile,
@@ -77,7 +78,6 @@ export function InvoicePage() {
 
   useEffect(() => {
     saveDraft('invoiceDraft', data)
-    saveProfile(data.seller)
     saveLastInvoice(data)
   }, [data])
 
@@ -98,7 +98,11 @@ export function InvoicePage() {
   }, [data, total, qrReady])
 
   const patchSeller = (patch: Partial<SellerProfile>) =>
-    setData((current) => ({ ...current, seller: { ...current.seller, ...patch } }))
+    setData((current) => {
+      const nextSeller = { ...current.seller, ...patch }
+      saveProfile(nextSeller)
+      return { ...current, seller: nextSeller }
+    })
   const patchBuyer = (patch: Partial<Counterparty>) =>
     setData((current) => ({ ...current, buyer: { ...current.buyer, ...patch } }))
 
@@ -128,7 +132,11 @@ export function InvoicePage() {
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => setData(sampleInvoice(data.number))}
+            onClick={() => {
+              const sample = sampleInvoice(data.number)
+              saveProfile(sample.seller)
+              setData(sample)
+            }}
           >
             Заполнить примером
           </button>
@@ -173,7 +181,7 @@ export function InvoicePage() {
                 <TextInput
                   value={data.seller.name}
                   onChange={(e) => patchSeller({ name: e.target.value })}
-                  placeholder="Иванова Анна Сергеевна"
+                  placeholder="Фамилия Имя Отчество"
                 />
               </Field>
               <Field label="Статус">
@@ -190,56 +198,56 @@ export function InvoicePage() {
                 <TextInput
                   value={data.seller.inn}
                   onChange={(e) => patchSeller({ inn: e.target.value })}
-                  placeholder="500100732259"
+                  placeholder="10 или 12 цифр"
                 />
               </Field>
               <Field label="Банк" span2>
                 <TextInput
                   value={data.seller.bankName}
                   onChange={(e) => patchSeller({ bankName: e.target.value })}
-                  placeholder="ПАО Сбербанк / АО «ТБанк»"
+                  placeholder="Наименование банка"
                 />
               </Field>
               <Field label="БИК" hint={bikHint(data.seller.bik)}>
                 <TextInput
                   value={data.seller.bik}
                   onChange={(e) => patchSeller({ bik: e.target.value })}
-                  placeholder="044525225"
+                  placeholder="9 цифр"
                 />
               </Field>
               <Field label="Расчётный счёт" hint={accountHint(data.seller.account, 'Расчётный счёт')}>
                 <TextInput
                   value={data.seller.account}
                   onChange={(e) => patchSeller({ account: e.target.value })}
-                  placeholder="40817810..."
+                  placeholder="20 цифр"
                 />
               </Field>
               <Field label="Корр. счёт" span2 hint={accountHint(data.seller.corrAccount, 'Корр. счёт')}>
                 <TextInput
                   value={data.seller.corrAccount}
                   onChange={(e) => patchSeller({ corrAccount: e.target.value })}
-                  placeholder="30101810..."
+                  placeholder="20 цифр"
                 />
               </Field>
               <Field label="Адрес или город" span2>
                 <TextInput
                   value={data.seller.address}
                   onChange={(e) => patchSeller({ address: e.target.value })}
-                  placeholder="г. Москва"
+                  placeholder="Город"
                 />
               </Field>
               <Field label="Телефон">
                 <TextInput
                   value={data.seller.phone}
                   onChange={(e) => patchSeller({ phone: e.target.value })}
-                  placeholder="+7 900 000-00-00"
+                  placeholder="+7 (000) 000-00-00"
                 />
               </Field>
               <Field label="Эл. почта">
                 <TextInput
                   value={data.seller.email}
                   onChange={(e) => patchSeller({ email: e.target.value })}
-                  placeholder="name@example.ru"
+                  placeholder="name@example.com"
                 />
               </Field>
             </div>
@@ -256,6 +264,10 @@ export function InvoicePage() {
                   <SelectInput
                     value={data.buyer.id}
                     onChange={(e) => {
+                      if (!e.target.value) {
+                        setData({ ...data, buyer: emptyCounterparty() })
+                        return
+                      }
                       const found = clients.find((item) => item.id === e.target.value)
                       if (found) setData({ ...data, buyer: found })
                     }}
@@ -273,21 +285,21 @@ export function InvoicePage() {
                 <TextInput
                   value={data.buyer.name}
                   onChange={(e) => patchBuyer({ name: e.target.value })}
-                  placeholder="ООО «Северная мастерская»"
+                  placeholder="Название организации или ФИО"
                 />
               </Field>
               <Field label="ИНН" hint={innHint(data.buyer.inn)}>
                 <TextInput
                   value={data.buyer.inn}
                   onChange={(e) => patchBuyer({ inn: e.target.value })}
-                  placeholder="7707083893"
+                  placeholder="10 или 12 цифр"
                 />
               </Field>
               <Field label="Адрес">
                 <TextInput
                   value={data.buyer.address}
                   onChange={(e) => patchBuyer({ address: e.target.value })}
-                  placeholder="г. Москва, ул. Примерная, 1"
+                  placeholder="Город, улица, дом"
                 />
               </Field>
               <div className="field span-2 field-inline-action">
@@ -297,13 +309,28 @@ export function InvoicePage() {
                   onClick={() => {
                     if (!data.buyer.name.trim()) return
                     const nextClients = upsertClient(data.buyer)
+                    const saved = nextClients.find((item) => item.name.trim() === data.buyer.name.trim())
                     setClients(nextClients)
+                    if (saved) setData((current) => ({ ...current, buyer: saved }))
                     setSavedNotice(true)
                     setTimeout(() => setSavedNotice(false), 2000)
                   }}
                 >
                   Сохранить контрагента в список
                 </button>
+                {data.buyer.id && clients.some((c) => c.id === data.buyer.id) ? (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => {
+                      const nextClients = removeClient(data.buyer.id)
+                      setClients(nextClients)
+                      setData((current) => ({ ...current, buyer: { ...current.buyer, id: '' } }))
+                    }}
+                  >
+                    Удалить из списка
+                  </button>
+                ) : null}
                 {savedNotice ? <span className="status-pill status-pill-ok">Сохранено</span> : null}
               </div>
             </div>
@@ -327,7 +354,7 @@ export function InvoicePage() {
                 rows={3}
                 value={data.notes}
                 onChange={(e) => setData({ ...data, notes: e.target.value })}
-                placeholder="Например: Оплата в течение 5 рабочих дней. Чек из «Мой налог» направлю сразу после поступления."
+                placeholder="Условия оплаты или комментарий к счёту"
               />
             </Field>
           </section>
@@ -353,7 +380,7 @@ export function InvoicePage() {
                 Печать
               </button>
             </div>
-            <Link className="summary-next-link" to="/akt/">
+            <Link className="summary-next-link" to="/akt/?from=schet">
               Создать акт по этому счёту →
             </Link>
           </div>

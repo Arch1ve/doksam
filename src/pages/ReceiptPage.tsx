@@ -8,7 +8,7 @@ import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
 import { sampleReceipt } from '../lib/sample'
-import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, saveProfile } from '../lib/storage'
+import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, mergeProfile } from '../lib/storage'
 import type { ReceiptData, SellerProfile } from '../lib/types'
 import { emptySeller } from '../lib/types'
 import { innHint } from '../lib/validators'
@@ -19,7 +19,7 @@ function blankReceipt(): ReceiptData {
   return {
     number: formatDocNumber('РАС', peekCounter('receipt')),
     date: todayIso(),
-    city: 'г. Москва',
+    city: loadProfile().address || '',
     receiver: { ...emptySeller(), ...loadProfile() },
     payerName: '',
     payerPassport: '',
@@ -47,11 +47,12 @@ export function ReceiptPage() {
 
   useEffect(() => {
     saveDraft('receiptDraft', data)
-    saveProfile(data.receiver)
   }, [data])
 
-  const patchReceiver = (patch: Partial<SellerProfile>) =>
+  const patchReceiver = (patch: Partial<SellerProfile>) => {
+    mergeProfile(patch)
     setData((current) => ({ ...current, receiver: { ...current.receiver, ...patch } }))
+  }
 
   const download = async () => {
     setBusy(true)
@@ -119,21 +120,21 @@ export function ReceiptPage() {
                 <TextInput
                   value={data.receiver.name}
                   onChange={(e) => patchReceiver({ name: e.target.value })}
-                  placeholder="Иванова Анна Сергеевна"
+                  placeholder="Фамилия Имя Отчество"
                 />
               </Field>
               <Field label="ИНН" hint={innHint(data.receiver.inn)}>
                 <TextInput
                   value={data.receiver.inn}
                   onChange={(e) => patchReceiver({ inn: e.target.value })}
-                  placeholder="500100732259"
+                  placeholder="10 или 12 цифр"
                 />
               </Field>
               <Field label="Адрес">
                 <TextInput
                   value={data.receiver.address}
                   onChange={(e) => patchReceiver({ address: e.target.value })}
-                  placeholder="г. Москва"
+                  placeholder="Город"
                 />
               </Field>
             </div>
@@ -149,14 +150,14 @@ export function ReceiptPage() {
                 <TextInput
                   value={data.payerName}
                   onChange={(e) => setData({ ...data, payerName: e.target.value })}
-                  placeholder="Петров Сергей Иванович"
+                  placeholder="ФИО или название организации"
                 />
               </Field>
               <Field label="Паспорт или комментарий (необязательно)" span2>
                 <TextInput
                   value={data.payerPassport}
                   onChange={(e) => setData({ ...data, payerPassport: e.target.value })}
-                  placeholder="серия и номер паспорта, если нужно"
+                  placeholder="Паспортные данные или комментарий (необязательно)"
                 />
               </Field>
               <Field label="Сумма, ₽" span2>
@@ -164,8 +165,10 @@ export function ReceiptPage() {
                   type="number"
                   min="0"
                   step="0.01"
-                  value={data.amount}
-                  onChange={(e) => setData({ ...data, amount: Number(e.target.value) })}
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={data.amount === 0 ? '' : data.amount}
+                  onChange={(e) => setData({ ...data, amount: Math.max(0, Number(e.target.value) || 0) })}
                 />
               </Field>
               <Field label="Назначение платежа" span2>
@@ -173,7 +176,7 @@ export function ReceiptPage() {
                   rows={3}
                   value={data.purpose}
                   onChange={(e) => setData({ ...data, purpose: e.target.value })}
-                  placeholder="оплата услуг по дизайну"
+                  placeholder="Основание платежа или наименование услуги"
                 />
               </Field>
             </div>
@@ -205,7 +208,7 @@ export function ReceiptPage() {
               <div>
                 <h3>РАСПИСКА</h3>
                 <p className="preview-meta">
-                  № {data.number} · {data.city}, {formatDateRu(data.date)}
+                  № {data.number} · {[data.city, formatDateRu(data.date)].filter(Boolean).join(', ')}
                 </p>
               </div>
             </div>

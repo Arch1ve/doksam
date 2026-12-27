@@ -9,6 +9,7 @@ import { formatMoney } from '../lib/money'
 import {
   NPD_BONUS_TOTAL,
   calcNpd,
+  clampBonus,
   invoiceLink,
   type NpdClient,
   type NpdMode,
@@ -30,7 +31,7 @@ export function NpdCalculatorPage() {
   const [bonusInput, setBonusInput] = useState(String(NPD_BONUS_TOTAL))
 
   const amount = Math.max(0, Number(amountInput.replace(',', '.')) || 0)
-  const bonusRemaining = useBonus ? Math.max(0, Number(bonusInput.replace(',', '.')) || 0) : 0
+  const bonusRemaining = useBonus ? clampBonus(Number(bonusInput.replace(',', '.')) || 0) : 0
 
   const result = useMemo(
     () => calcNpd(mode, { amount, client, useBonus, bonusRemaining }),
