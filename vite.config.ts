@@ -2,7 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  base: '/',
+  // DOKSAM_BASE нужен только для отдельной превью-сборки; по умолчанию сайт живёт в корне.
+  base: process.env.DOKSAM_BASE || '/',
   build: {
     // Vite 8 по умолчанию собирает под Safari 16.4+ (в CSS медиазапросы вида (width<=768px)).
     // Держим совместимость примерно с Safari/iOS 14.

@@ -1,34 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
-import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
+import { Field, TextArea, TextInput } from '../components/Fields'
 import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
+import { ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
+import { useClients } from '../hooks/useClients'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney, itemsTotal } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
+import { actForInvoice, hasInvoiceContent, isProfileReady, withSavedProfile } from '../lib/profile'
 import { buildSt00012Payload, canBuildPaymentQr } from '../lib/qr'
 import { sampleInvoice } from '../lib/sample'
 import { statusLabel } from '../lib/status'
-import {
-  consumeCounter,
-  loadClients,
-  loadDraft,
-  loadProfile,
-  peekCounter,
-  removeClient,
-  saveDraft,
-  saveLastInvoice,
-  saveProfile,
-  upsertClient,
-} from '../lib/storage'
-import type { Counterparty, InvoiceData, SellerProfile } from '../lib/types'
+import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, saveLastInvoice, saveProfile } from '../lib/storage'
+import type { ActData, InvoiceData, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
 import { invoiceDownloadWarnings } from '../lib/documentWarnings'
-import { accountHint, bikHint, corrAccountHint, emailHint, innHint, phoneHint } from '../lib/validators'
+import { accountHint, bikHint, corrAccountHint, emailHint, phoneHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
 
@@ -43,11 +34,14 @@ function blankInvoice(): InvoiceData {
   }
 }
 
+type Mode = 'invoice' | 'bundle'
+
 export function InvoicePage() {
   usePageSeo(pages.schet)
   const [prefill] = useState(() => readPrefill())
   const [data, setData] = useState<InvoiceData>(() => {
-    const base = loadDraft<InvoiceData>('invoiceDraft') ?? blankInvoice()
+    const draft = loadDraft<InvoiceData>('invoiceDraft')
+    const base = draft ? { ...draft, seller: withSavedProfile(draft.seller, loadProfile()) } : blankInvoice()
     if (!hasPrefill(prefill)) return base
     const first = base.items[0] ?? emptyItem()
     const updated = {
@@ -61,10 +55,13 @@ export function InvoicePage() {
   useEffect(() => {
     if (hasPrefill(prefill)) clearPrefillParams()
   }, [prefill])
-  const [clients, setClients] = useState<Counterparty[]>(() => loadClients())
+  const [formKey, setFormKey] = useState(0)
+  const [isSample, setIsSample] = useState(false)
+  const { clients, remember, remove } = useClients()
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<Mode>('invoice')
+  const [done, setDone] = useState<Mode | null>(null)
   const [qrUrl, setQrUrl] = useState('')
-  const [savedNotice, setSavedNotice] = useState(false)
   const downloadWarnings = invoiceDownloadWarnings(data)
   const downloadConfirm = useDownloadConfirm(downloadWarnings)
   const total = useMemo(() => itemsTotal(data.items), [data.items])
@@ -101,267 +98,139 @@ export function InvoicePage() {
     }
   }, [data, total, qrReady])
 
-  const patchSeller = (patch: Partial<SellerProfile>) =>
-    setData((current) => {
-      const nextSeller = { ...current.seller, ...patch }
-      saveProfile(nextSeller)
-      return { ...current, seller: nextSeller }
-    })
-  const patchBuyer = (patch: Partial<Counterparty>) =>
-    setData((current) => ({ ...current, buyer: { ...current.buyer, ...patch } }))
+  const patchSeller = (patch: Partial<SellerProfile>) => {
+    const nextSeller = { ...data.seller, ...patch }
+    if (!isSample) saveProfile(nextSeller)
+    setData((current) => ({ ...current, seller: { ...current.seller, ...patch } }))
+  }
 
-  const download = async () => {
+  const download = async (kind: Mode) => {
     setBusy(true)
     try {
-      const { saveInvoicePdf } = await import('../lib/pdf/documents')
-      await saveInvoicePdf(data)
+      const pdf = await import('../lib/pdf/documents')
+      if (kind === 'bundle') {
+        const next = formatDocNumber('АКТ', peekCounter('act'))
+        const act = actForInvoice(data, loadDraft<ActData>('actDraft'), next)
+        await pdf.saveInvoiceWithActPdf(data, act)
+        saveDraft('actDraft', act)
+        if (act.number === next) consumeCounter('act')
+      } else {
+        await pdf.saveInvoicePdf(data)
+      }
       consumeCounter('invoice')
+      if (!isSample) {
+        const saved = remember(data.buyer)
+        setData((current) => ({ ...current, buyer: saved }))
+      }
+      setDone(kind)
     } finally {
       setBusy(false)
     }
   }
 
+  const request = (kind: Mode) => {
+    setMode(kind)
+    downloadConfirm.guard(() => download(kind))
+  }
+  const confirmAnyway = () => downloadConfirm.confirmAnyway(() => download(mode))
+
+  const replaceForm = (next: InvoiceData, sample: boolean) => {
+    setIsSample(sample)
+    setData(next)
+    setDone(null)
+    setFormKey((key) => key + 1)
+  }
+
+  const actLink = (className: string, label: string, marker = false) => (
+    <Link
+      className={className}
+      to="/akt/?from=schet"
+      state={{ invoice: data, sample: isSample }}
+      data-bundle-act={marker ? 'true' : undefined}
+      onClick={() => saveLastInvoice(data)}
+    >
+      {label}
+    </Link>
+  )
+
+  const seller = data.seller
+
   return (
-    <div className="has-mobile-bar">
-      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Счёт на оплату' }]} />
-      <div className="tool-header">
-        <div>
-          <h1>Счёт на оплату</h1>
-          <p className="lead">
-            Реквизиты самозанятого или ИП, позиции, сумма прописью и платёжный QR-код по ГОСТ ST00012. PDF
-            собирается мгновенно в браузере.
-          </p>
-        </div>
-        <div className="tool-header-actions no-print">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              const sample = sampleInvoice(data.number)
-              saveProfile(sample.seller)
-              setData(sample)
-            }}
-          >
-            Заполнить примером
-          </button>
-          <span className="saved-indicator" title="Черновик и ваши реквизиты сохраняются только в этом браузере">
-            <span className="saved-dot" aria-hidden="true" />
-            Сохранено локально
-          </span>
-        </div>
-      </div>
+    <div className="has-mobile-bar mvp-generator">
+      <ToolHeader
+        title="Счёт на оплату"
+        lead="Заполните три шага и скачайте PDF."
+        onSample={() => replaceForm(sampleInvoice(data.number), true)}
+        onReset={() => replaceForm(blankInvoice(), false)}
+        canReset={hasInvoiceContent(data)}
+      />
 
       <div className="workspace">
-        <div className="form-stack no-print">
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">1</span>
-              <h2>Номер и дата счёта</h2>
-            </div>
-            <div className="form-grid">
-              <Field label="Номер счёта">
-                <TextInput
-                  value={data.number}
-                  onChange={(e) => setData({ ...data, number: e.target.value })}
-                />
-              </Field>
-              <Field label="Дата">
-                <TextInput
-                  type="date"
-                  value={data.date}
-                  onChange={(e) => setData({ ...data, date: e.target.value })}
-                />
-              </Field>
-            </div>
-          </section>
+        <div className="form-stack no-print" key={formKey}>
+          <Step n={1} title="Кому выставляете счёт" done={Boolean(data.buyer.name.trim())}>
+            <ClientFields
+              client={data.buyer}
+              onChange={(buyer) => setData((current) => ({ ...current, buyer }))}
+              clients={clients}
+              onRemove={(id) => {
+                remove(id)
+                setData((current) => ({ ...current, buyer: { ...current.buyer, id: '' } }))
+              }}
+            />
+          </Step>
 
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">2</span>
-              <h2>Ваши реквизиты</h2>
-            </div>
-            <div className="form-grid">
-              <Field label="ФИО или наименование" span2>
-                <TextInput
-                  value={data.seller.name}
-                  onChange={(e) => patchSeller({ name: e.target.value })}
-                  placeholder="Фамилия Имя Отчество"
-                />
-              </Field>
-              <Field label="Статус">
-                <SelectInput
-                  value={data.seller.status}
-                  onChange={(e) => patchSeller({ status: e.target.value as SellerProfile['status'] })}
-                >
-                  <option value="self_employed">Самозанятый (НПД)</option>
-                  <option value="ip">ИП (без НДС)</option>
-                  <option value="individual">Физлицо</option>
-                </SelectInput>
-              </Field>
-              <Field label="ИНН" hint={innHint(data.seller.inn)}>
-                <TextInput
-                  value={data.seller.inn}
-                  onChange={(e) => patchSeller({ inn: e.target.value })}
-                  placeholder="10 или 12 цифр"
-                />
-              </Field>
-              <Field label="Банк" span2>
-                <TextInput
-                  value={data.seller.bankName}
-                  onChange={(e) => patchSeller({ bankName: e.target.value })}
-                  placeholder="Наименование банка"
-                />
-              </Field>
-              <Field label="БИК" hint={bikHint(data.seller.bik)}>
-                <TextInput
-                  value={data.seller.bik}
-                  onChange={(e) => patchSeller({ bik: e.target.value })}
-                  placeholder="9 цифр"
-                />
-              </Field>
-              <Field label="Расчётный счёт" hint={accountHint(data.seller.account, 'Расчётный счёт', data.seller.bik)}>
-                <TextInput
-                  value={data.seller.account}
-                  onChange={(e) => patchSeller({ account: e.target.value })}
-                  placeholder="20 цифр"
-                />
-              </Field>
-              <Field label="Корр. счёт" span2 hint={corrAccountHint(data.seller.corrAccount, data.seller.bik)}>
-                <TextInput
-                  value={data.seller.corrAccount}
-                  onChange={(e) => patchSeller({ corrAccount: e.target.value })}
-                  placeholder="20 цифр"
-                />
-              </Field>
-              <Field label="Адрес или город" span2>
-                <TextInput
-                  value={data.seller.address}
-                  onChange={(e) => patchSeller({ address: e.target.value })}
-                  placeholder="Город"
-                />
-              </Field>
-              <Field label="Телефон" hint={phoneHint(data.seller.phone)}>
-                <TextInput
-                  value={data.seller.phone}
-                  onChange={(e) => patchSeller({ phone: e.target.value })}
-                  placeholder="+7 (000) 000-00-00"
-                />
-              </Field>
-              <Field label="Эл. почта" hint={emailHint(data.seller.email)}>
-                <TextInput
-                  value={data.seller.email}
-                  onChange={(e) => patchSeller({ email: e.target.value })}
-                  placeholder="name@example.com"
-                />
-              </Field>
-            </div>
-          </section>
-
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">3</span>
-              <h2>Заказчик</h2>
-            </div>
-            <div className="form-grid">
-              {clients.length ? (
-                <Field label="Выбрать сохранённого контрагента" span2>
-                  <SelectInput
-                    value={data.buyer.id}
-                    onChange={(e) => {
-                      if (!e.target.value) {
-                        setData({ ...data, buyer: emptyCounterparty() })
-                        return
-                      }
-                      const found = clients.find((item) => item.id === e.target.value)
-                      if (found) setData({ ...data, buyer: found })
-                    }}
-                  >
-                    <option value="">Новый заказчик</option>
-                    {clients.map((client) => (
-                      <option key={client.id} value={client.id}>
-                        {client.name}
-                      </option>
-                    ))}
-                  </SelectInput>
-                </Field>
-              ) : null}
-              <Field label="Наименование или ФИО" span2>
-                <TextInput
-                  value={data.buyer.name}
-                  onChange={(e) => patchBuyer({ name: e.target.value })}
-                  placeholder="Название организации или ФИО"
-                />
-              </Field>
-              <Field label="ИНН" hint={innHint(data.buyer.inn)}>
-                <TextInput
-                  value={data.buyer.inn}
-                  onChange={(e) => patchBuyer({ inn: e.target.value })}
-                  placeholder="10 или 12 цифр"
-                />
-              </Field>
-              <Field label="Адрес">
-                <TextInput
-                  value={data.buyer.address}
-                  onChange={(e) => patchBuyer({ address: e.target.value })}
-                  placeholder="Город, улица, дом"
-                />
-              </Field>
-              <div className="field span-2 field-inline-action">
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => {
-                    if (!data.buyer.name.trim()) return
-                    const nextClients = upsertClient(data.buyer)
-                    const saved = nextClients.find((item) => item.name.trim() === data.buyer.name.trim())
-                    setClients(nextClients)
-                    if (saved) setData((current) => ({ ...current, buyer: saved }))
-                    setSavedNotice(true)
-                    setTimeout(() => setSavedNotice(false), 2000)
-                  }}
-                >
-                  Сохранить контрагента в список
-                </button>
-                {data.buyer.id && clients.some((c) => c.id === data.buyer.id) ? (
-                  <button
-                    type="button"
-                    className="btn-ghost"
-                    onClick={() => {
-                      const nextClients = removeClient(data.buyer.id)
-                      setClients(nextClients)
-                      setData((current) => ({ ...current, buyer: { ...current.buyer, id: '' } }))
-                    }}
-                  >
-                    Удалить из списка
-                  </button>
-                ) : null}
-                {savedNotice ? <span className="status-pill status-pill-ok">Сохранено</span> : null}
-              </div>
-            </div>
-          </section>
-
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">4</span>
-              <h2>Услуги и сумма</h2>
-            </div>
+          <Step n={2} title="Услуга и сумма" done={total > 0 && data.items.some((item) => item.name.trim())}>
             <LineItemsEditor items={data.items} onChange={(items) => setData({ ...data, items })} />
-          </section>
+          </Step>
 
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">5</span>
-              <h2>Дополнительно</h2>
-            </div>
-            <Field label="Примечание к счёту">
-              <TextArea
-                rows={3}
-                value={data.notes}
-                onChange={(e) => setData({ ...data, notes: e.target.value })}
-                placeholder="Условия оплаты или комментарий к счёту"
-              />
+          <MyDetails
+            n={3}
+            seller={seller}
+            onChange={patchSeller}
+            initiallyCollapsed={isProfileReady(seller, true)}
+            withBank
+            bank={
+              <div className="mvp-bank">
+                <h3>Куда перевести оплату</h3>
+                <div className="form-grid">
+                  <Field label="Банк" span2>
+                    <TextInput value={seller.bankName} onChange={(e) => patchSeller({ bankName: e.target.value })} placeholder="Наименование банка" />
+                  </Field>
+                  <Field label="БИК" hint={bikHint(seller.bik)}>
+                    <TextInput value={seller.bik} onChange={(e) => patchSeller({ bik: e.target.value })} placeholder="9 цифр" inputMode="numeric" />
+                  </Field>
+                  <Field label="Номер счёта" hint={accountHint(seller.account, 'Расчётный счёт', seller.bik)}>
+                    <TextInput value={seller.account} onChange={(e) => patchSeller({ account: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
+                  </Field>
+                  <Field label="Корр. счёт банка" span2 hint={corrAccountHint(seller.corrAccount, seller.bik)}>
+                    <TextInput value={seller.corrAccount} onChange={(e) => patchSeller({ corrAccount: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
+                  </Field>
+                </div>
+              </div>
+            }
+            extraHasError={Boolean(phoneHint(seller.phone) || emailHint(seller.email))}
+            extra={
+              <>
+                <Field label="Телефон" hint={phoneHint(seller.phone)}>
+                  <TextInput value={seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} placeholder="+7 (000) 000-00-00" inputMode="tel" />
+                </Field>
+                <Field label="Эл. почта" hint={emailHint(seller.email)}>
+                  <TextInput value={seller.email} onChange={(e) => patchSeller({ email: e.target.value })} placeholder="name@example.com" inputMode="email" />
+                </Field>
+              </>
+            }
+          />
+
+          <DocMeta
+            number={data.number}
+            date={data.date}
+            onNumber={(number) => setData({ ...data, number })}
+            onDate={(date) => setData({ ...data, date })}
+          >
+            <Field label="Примечание к счёту" span2>
+              <TextArea rows={2} value={data.notes} onChange={(e) => setData({ ...data, notes: e.target.value })} placeholder="Условия оплаты или комментарий к счёту" />
             </Field>
-          </section>
+          </DocMeta>
         </div>
 
         <aside className="preview-sticky">
@@ -372,31 +241,29 @@ export function InvoicePage() {
                 <div className="summary-amount num">{formatMoney(total)} ₽</div>
               </div>
               <span className={qrReady ? 'status-pill status-pill-ok' : 'status-pill status-pill-muted'}>
-                {qrReady ? 'QR ГОСТ готов' : 'Нет реквизитов для QR'}
+                {qrReady ? 'QR для оплаты готов' : 'QR появится после реквизитов'}
               </span>
             </div>
-            <div className="summary-words">{rublesInWords(total)}</div>
             {downloadConfirm.show ? (
-              <DownloadWarning
-                warnings={downloadWarnings}
-                busy={busy}
-                placement="summary"
-                onConfirm={() => downloadConfirm.confirmAnyway(download)}
-              />
+              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />
             ) : null}
-            <div className="summary-actions">
-              <button type="button" className="btn btn-lg btn-full" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-                {busy ? 'Собираю PDF...' : 'Скачать PDF'}
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => window.print()}>
-                Печать
-              </button>
+            <button type="button" className="btn btn-full mvp-download" onClick={() => request('invoice')} disabled={busy}>
+              {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+            </button>
+
+            <div className={done ? 'mvp-bundle done' : 'mvp-bundle'} data-bundle="true" aria-live="polite">
+              <strong>{done === 'invoice' ? 'Счёт скачан. Нужен акт?' : done === 'bundle' ? 'Счёт и акт скачаны' : 'Нужен ещё и акт?'}</strong>
+              <p>Акт заполнится теми же данными: заказчик, услуги и сумма.</p>
+              <div className="mvp-bundle-actions">
+                {actLink('btn-secondary', 'Создать акт', true)}
+                <button type="button" className="btn-ghost" onClick={() => request('bundle')} disabled={busy}>
+                  Скачать счёт и акт
+                </button>
+              </div>
             </div>
-            <Link className="summary-next-link" to="/akt/?from=schet">
-              Создать акт по этому счёту →
-            </Link>
           </div>
 
+          <PreviewToggle>
           <section className="preview-sheet" aria-label="Предпросмотр счёта">
             <div className="preview-sheet-head">
               <div>
@@ -482,12 +349,13 @@ export function InvoicePage() {
               )}
             </div>
           </section>
+          </PreviewToggle>
         </aside>
       </div>
 
-      <section className="panel prose-card no-print">
-        <div className="prose-inner">
-          <h2>Как выставить счёт самозанятому заказчику</h2>
+      <details className="mvp-about mvp-seo no-print">
+        <summary>Как выставить счёт самозанятому заказчику</summary>
+        <div className="mvp-about-body">
           <p>
             Счёт нужен, чтобы заказчик сразу увидел сумму, назначение платежа и банковские реквизиты. Укажите
             статус плательщика НПД, если вы самозанятый: так проще объяснить бухгалтерии, почему в документе нет
@@ -499,25 +367,29 @@ export function InvoicePage() {
             реквизиты, чем отдать заказчику неполный платёж.
           </p>
         </div>
-      </section>
+      </details>
 
       <Faq page={pages.schet} />
       <Related current="/schet/" />
 
       {downloadConfirm.show ? (
-        <DownloadWarning
-          warnings={downloadWarnings}
-          busy={busy}
-          placement="mobile"
-          onConfirm={() => downloadConfirm.confirmAnyway(download)}
-        />
+        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={confirmAnyway} />
+      ) : null}
+      {done === 'invoice' && !downloadConfirm.show ? (
+        <div className="mvp-toast no-print" role="status">
+          <span>Счёт скачан</span>
+          {actLink('btn-secondary', 'Создать акт')}
+          <button type="button" className="mvp-toast-close" aria-label="Закрыть" onClick={() => setDone(null)}>
+            ×
+          </button>
+        </div>
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>
           <div className="mobile-bar-label">Итого</div>
           <div className="mobile-bar-total num">{formatMoney(total)} ₽</div>
         </div>
-        <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
+        <button type="button" className="btn" onClick={() => request('invoice')} disabled={busy}>
           {busy ? 'Собираю...' : 'Скачать PDF'}
         </button>
       </div>

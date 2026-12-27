@@ -27,11 +27,11 @@ let fontCache: { regular: ArrayBuffer; bold: ArrayBuffer } | null = null
 async function loadFontBytes(): Promise<{ regular: ArrayBuffer; bold: ArrayBuffer }> {
   if (fontCache) return fontCache
   const [regular, bold] = await Promise.all([
-    fetch('/fonts/PTSans-Regular.ttf').then((response) => {
+    fetch(`${import.meta.env.BASE_URL}fonts/PTSans-Regular.ttf`).then((response) => {
       if (!response.ok) throw new Error('Не удалось загрузить шрифт PT Sans Regular')
       return response.arrayBuffer()
     }),
-    fetch('/fonts/PTSans-Bold.ttf').then((response) => {
+    fetch(`${import.meta.env.BASE_URL}fonts/PTSans-Bold.ttf`).then((response) => {
       if (!response.ok) throw new Error('Не удалось загрузить шрифт PT Sans Bold')
       return response.arrayBuffer()
     }),

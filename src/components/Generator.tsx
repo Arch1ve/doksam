@@ -1,0 +1,304 @@
+import { useState, type ReactNode } from 'react'
+import { formatDateRu } from '../lib/dates'
+import { statusShort } from '../lib/status'
+import type { Counterparty, SellerProfile } from '../lib/types'
+import { emptyCounterparty } from '../lib/types'
+import { accountHint, bikHint, corrAccountHint, innHint } from '../lib/validators'
+import { Field, SelectInput, TextInput } from './Fields'
+
+export function ToolHeader({
+  title,
+  lead,
+  onSample,
+  onReset,
+  canReset,
+}: {
+  title: string
+  lead: string
+  onSample: () => void
+  onReset: () => void
+  canReset: boolean
+}) {
+  return (
+    <div className="tool-header mvp-tool-header">
+      <div>
+        <h1>{title}</h1>
+        <p className="lead">{lead}</p>
+      </div>
+      <div className="mvp-tool-links no-print">
+        <button type="button" className="link-btn" onClick={onSample}>
+          Показать пример
+        </button>
+        {canReset ? (
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              if (window.confirm('Начать новый документ? Ваши реквизиты останутся.')) onReset()
+            }}
+          >
+            Начать заново
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+export function Step({
+  n,
+  title,
+  done,
+  action,
+  children,
+}: {
+  n: number
+  title: string
+  done?: boolean
+  action?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="form-card mvp-step">
+      <div className="form-card-head">
+        <span className={done ? 'step-badge done' : 'step-badge'} aria-hidden="true">
+          {done ? '✓' : n}
+        </span>
+        <h2>{title}</h2>
+        {action ? <div className="mvp-step-action">{action}</div> : null}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export function More({ label, children, forceOpen }: { label: string; children: ReactNode; forceOpen?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details
+      className="mvp-more"
+      open={open || forceOpen}
+      onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary>{label}</summary>
+      <div className="mvp-more-body">{children}</div>
+    </details>
+  )
+}
+
+export function DocMeta({
+  number,
+  date,
+  onNumber,
+  onDate,
+  children,
+}: {
+  number: string
+  date: string
+  onNumber: (value: string) => void
+  onDate: (value: string) => void
+  children?: ReactNode
+}) {
+  return (
+    <div className="mvp-meta">
+      <More label={`№ ${number || '—'} от ${formatDateRu(date) || '—'} и дополнительно`}>
+        <div className="form-grid">
+          <Field label="Номер">
+            <TextInput value={number} onChange={(e) => onNumber(e.target.value)} />
+          </Field>
+          <Field label="Дата">
+            <TextInput type="date" value={date} onChange={(e) => onDate(e.target.value)} />
+          </Field>
+          {children}
+        </div>
+      </More>
+    </div>
+  )
+}
+
+export function StatusSelect({ value, onChange }: { value: SellerProfile['status']; onChange: (v: SellerProfile['status']) => void }) {
+  return (
+    <Field label="Статус">
+      <SelectInput value={value} onChange={(e) => onChange(e.target.value as SellerProfile['status'])}>
+        <option value="self_employed">Самозанятый (НПД)</option>
+        <option value="ip">ИП (без НДС)</option>
+        <option value="individual">Физлицо</option>
+      </SelectInput>
+    </Field>
+  )
+}
+
+export function InnInput({ value, onChange, span2 }: { value: string; onChange: (v: string) => void; span2?: boolean }) {
+  return (
+    <Field label="ИНН" hint={innHint(value)} span2={span2}>
+      <TextInput value={value} onChange={(e) => onChange(e.target.value)} placeholder="10 или 12 цифр" inputMode="numeric" />
+    </Field>
+  )
+}
+
+/** «Мои реквизиты»: если уже сохранены, показываем краткую сводку. */
+export function MyDetails({
+  n,
+  seller,
+  onChange,
+  initiallyCollapsed,
+  withBank,
+  withStatus = true,
+  bank,
+  extra,
+  extraHasError,
+}: {
+  n: number
+  seller: SellerProfile
+  onChange: (patch: Partial<SellerProfile>) => void
+  initiallyCollapsed: boolean
+  withBank?: boolean
+  withStatus?: boolean
+  bank?: ReactNode
+  extra?: ReactNode
+  extraHasError?: boolean
+}) {
+  const [ready] = useState(() => {
+    if (!initiallyCollapsed || innHint(seller.inn) || extraHasError) return false
+    if (!withBank) return true
+    return !bikHint(seller.bik) && !accountHint(seller.account, 'Расчётный счёт', seller.bik) && !corrAccountHint(seller.corrAccount, seller.bik)
+  })
+  const [collapsed, setCollapsed] = useState(ready)
+  const showSummary = collapsed && Boolean(seller.name.trim())
+
+  return (
+    <Step
+      n={n}
+      title="Мои реквизиты"
+      done={Boolean(seller.name.trim())}
+      action={
+        showSummary ? (
+          <button type="button" className="link-btn" onClick={() => setCollapsed(false)}>
+            Изменить
+          </button>
+        ) : ready && seller.name.trim() ? (
+          <button type="button" className="link-btn" onClick={() => setCollapsed(true)}>
+            Готово
+          </button>
+        ) : null
+      }
+    >
+      {showSummary ? (
+        <div className="mvp-saved">
+          <strong>{seller.name}</strong>
+          <span>{[seller.inn && `ИНН ${seller.inn}`, withStatus && statusShort(seller.status)].filter(Boolean).join(' · ')}</span>
+          {withBank && seller.bankName ? (
+            <span>
+              {seller.bankName}
+              {seller.account ? `, счёт ···${seller.account.slice(-4)}` : ''}
+            </span>
+          ) : null}
+          <small>Подставили сохранённые реквизиты</small>
+        </div>
+      ) : (
+        <>
+          <div className="form-grid">
+            <Field label="ФИО" span2>
+              <TextInput
+                value={seller.name}
+                onChange={(e) => onChange({ name: e.target.value })}
+                placeholder="Фамилия Имя Отчество"
+                autoComplete="name"
+              />
+            </Field>
+            <InnInput value={seller.inn} onChange={(inn) => onChange({ inn })} span2 />
+          </div>
+          {bank}
+          <More label={extra ? 'Ещё: статус, адрес, контакты' : withStatus ? 'Ещё: статус и адрес' : 'Указать адрес'} forceOpen={extraHasError}>
+            <div className="form-grid">
+              {withStatus ? <StatusSelect value={seller.status} onChange={(status) => onChange({ status })} /> : null}
+              <Field label="Адрес или город" span2={!withStatus}>
+                <TextInput value={seller.address} onChange={(e) => onChange({ address: e.target.value })} placeholder="Город" />
+              </Field>
+              {extra}
+            </div>
+          </More>
+          <p className="mvp-hint">Запомним на этом устройстве и подставим в следующий раз.</p>
+        </>
+      )}
+    </Step>
+  )
+}
+
+export function ClientFields({
+  client,
+  onChange,
+  clients,
+  onRemove,
+}: {
+  client: Counterparty
+  onChange: (client: Counterparty) => void
+  clients: Counterparty[]
+  onRemove: (id: string) => void
+}) {
+  const patch = (p: Partial<Counterparty>) => onChange({ ...client, ...p })
+  const selected = clients.find((item) => item.id === client.id)
+  return (
+    <>
+      <div className="form-grid">
+        {clients.length ? (
+          <Field label="Сохранённые заказчики" span2>
+            <SelectInput
+              value={selected ? selected.id : ''}
+              onChange={(e) => {
+                const found = clients.find((item) => item.id === e.target.value)
+                onChange(found ? { ...found } : emptyCounterparty())
+              }}
+            >
+              <option value="">Новый заказчик</option>
+              {clients.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </SelectInput>
+          </Field>
+        ) : null}
+        <Field label="Название или ФИО" span2>
+          <TextInput
+            value={client.name}
+            onChange={(e) => patch({ name: e.target.value })}
+            placeholder="Название организации или ФИО"
+          />
+        </Field>
+        <InnInput value={client.inn} onChange={(inn) => patch({ inn })} span2 />
+      </div>
+      <More label="Адрес заказчика">
+        <div className="form-grid">
+          <Field label="Адрес" span2>
+            <TextInput value={client.address} onChange={(e) => patch({ address: e.target.value })} placeholder="Город, улица, дом" />
+          </Field>
+          {selected ? (
+            <div className="span-2">
+              <button type="button" className="link-btn" onClick={() => onRemove(selected.id)}>
+                Удалить заказчика из сохранённых
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </More>
+    </>
+  )
+}
+
+export function PreviewToggle({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className={open ? 'mvp-preview open' : 'mvp-preview'}>
+      <div className="mvp-preview-bar no-print">
+        <button type="button" className="btn-ghost btn-full mvp-preview-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? 'Скрыть предпросмотр' : 'Посмотреть документ'}
+        </button>
+        <button type="button" className="link-btn mvp-print" onClick={() => window.print()}>
+          Распечатать
+        </button>
+      </div>
+      {children}
+    </div>
+  )
+}

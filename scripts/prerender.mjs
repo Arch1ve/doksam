@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const distDir = resolve('dist')
+const base = process.env.DOKSAM_BASE || '/'
 const ssrDir = resolve('.ssr-temp')
 const ssrEntry = pathToFileURL(resolve(ssrDir, 'entry-server.js')).href
 
@@ -124,13 +125,13 @@ const redirectHtml = `<!doctype html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, follow" />
-    <meta http-equiv="refresh" content="0; url=/" />
+    <meta http-equiv="refresh" content="0; url=${base}" />
     <link rel="canonical" href="https://doksam.ru/" />
     <title>ДокСам — страница переехала</title>
-    <script>location.replace('/' + location.search + location.hash)</script>
+    <script>location.replace('${base}' + location.search + location.hash)</script>
   </head>
   <body>
-    <p>Страница переехала. <a href="/">Перейти на главную ДокСам</a>.</p>
+    <p>Страница переехала. <a href="${base}">Перейти на главную ДокСам</a>.</p>
   </body>
 </html>
 `

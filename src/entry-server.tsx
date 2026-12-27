@@ -14,7 +14,7 @@ export {
 
 export function renderRoute(path: string): string {
   return renderToString(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter basename={import.meta.env.BASE_URL} initialEntries={[import.meta.env.BASE_URL + path.slice(1)]}>
       <App />
     </MemoryRouter>,
   )

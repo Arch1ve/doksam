@@ -1,29 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Breadcrumbs } from '../components/Breadcrumbs'
+import { useLocation } from 'react-router-dom'
 import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
-import { Field, SelectInput, TextArea, TextInput } from '../components/Fields'
+import { Field, TextArea, TextInput } from '../components/Fields'
+import { ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
+import { useClients } from '../hooks/useClients'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { actDownloadWarnings } from '../lib/documentWarnings'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney, itemsTotal } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
+import { actForInvoice, hasInvoiceContent, isProfileReady, withSavedProfile } from '../lib/profile'
 import { invoiceToAct, sampleInvoice } from '../lib/sample'
 import { statusLabel } from '../lib/status'
-import {
-  consumeCounter,
-  loadDraft,
-  loadLastInvoice,
-  loadProfile,
-  peekCounter,
-  saveDraft,
-  mergeProfile,
-} from '../lib/storage'
-import type { ActData, Counterparty, SellerProfile } from '../lib/types'
+import { consumeCounter, loadDraft, loadLastInvoice, loadProfile, peekCounter, saveDraft, mergeProfile } from '../lib/storage'
+import type { ActData, InvoiceData, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
-import { innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
 
@@ -31,7 +25,7 @@ function blankAct(): ActData {
   return {
     number: formatDocNumber('АКТ', peekCounter('act')),
     date: todayIso(),
-    city: '',
+    city: loadProfile().address || '',
     contractor: { ...emptySeller(), ...loadProfile() },
     client: emptyCounterparty(),
     items: [emptyItem()],
@@ -55,16 +49,17 @@ function clearFromInvoiceFlag(): void {
 
 export function ActPage() {
   usePageSeo(pages.akt)
+  const location = useLocation()
   const [prefill] = useState(() => readPrefill())
-  const [fromInvoice] = useState(() => readFromInvoiceFlag())
+  const [source] = useState<InvoiceData | null>(() => {
+    if (!readFromInvoiceFlag()) return null
+    const passed = (location.state as { invoice?: InvoiceData } | null)?.invoice
+    return passed ?? loadLastInvoice()
+  })
   const [data, setData] = useState<ActData>(() => {
-    if (fromInvoice) {
-      const last = loadLastInvoice()
-      if (last) {
-        return invoiceToAct(last, formatDocNumber('АКТ', peekCounter('act')))
-      }
-    }
-    const base = loadDraft<ActData>('actDraft') ?? blankAct()
+    if (source) return actForInvoice(source, loadDraft<ActData>('actDraft'), formatDocNumber('АКТ', peekCounter('act')))
+    const draft = loadDraft<ActData>('actDraft')
+    const base = draft ? { ...draft, contractor: withSavedProfile(draft.contractor, loadProfile()) } : blankAct()
     if (!hasPrefill(prefill)) return base
     const first = base.items[0] ?? emptyItem()
     const updated = {
@@ -77,8 +72,12 @@ export function ActPage() {
   })
   useEffect(() => {
     if (hasPrefill(prefill)) clearPrefillParams()
-    if (fromInvoice) clearFromInvoiceFlag()
-  }, [prefill, fromInvoice])
+    clearFromInvoiceFlag()
+  }, [prefill])
+  const [imported, setImported] = useState<string | null>(source ? source.number : null)
+  const [formKey, setFormKey] = useState(0)
+  const [isSample, setIsSample] = useState(() => Boolean(source && (location.state as { sample?: boolean } | null)?.sample))
+  const { clients, remember, remove } = useClients()
   const [busy, setBusy] = useState(false)
   const downloadWarnings = actDownloadWarnings(data)
   const downloadConfirm = useDownloadConfirm(downloadWarnings)
@@ -90,11 +89,9 @@ export function ActPage() {
   }, [data])
 
   const patchContractor = (patch: Partial<SellerProfile>) => {
-    mergeProfile(patch)
+    if (!isSample) mergeProfile(patch)
     setData((current) => ({ ...current, contractor: { ...current.contractor, ...patch } }))
   }
-  const patchClient = (patch: Partial<Counterparty>) =>
-    setData((current) => ({ ...current, client: { ...current.client, ...patch } }))
 
   const download = async () => {
     setBusy(true)
@@ -102,155 +99,88 @@ export function ActPage() {
       const { saveActPdf } = await import('../lib/pdf/documents')
       await saveActPdf(data)
       consumeCounter('act')
+      if (!isSample) {
+        const saved = remember(data.client)
+        setData((current) => ({ ...current, client: saved }))
+      }
     } finally {
       setBusy(false)
     }
   }
 
+  const replaceForm = (next: ActData, sample: boolean, from: string | null = null) => {
+    setIsSample(sample)
+    setData(next)
+    setImported(from)
+    setFormKey((key) => key + 1)
+  }
+
   return (
-    <div className="has-mobile-bar">
-      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Акт выполненных работ' }]} />
-      <div className="tool-header">
-        <div>
-          <h1>Акт выполненных работ</h1>
-          <p className="lead">
-            Фиксирует, что услуги выполнены и приняты без претензий. Заполните вручную или перенесите данные из
-            последнего счёта в 1 клик.
-          </p>
+    <div className="has-mobile-bar mvp-generator">
+      <ToolHeader
+        title="Акт выполненных работ"
+        lead="Подтверждает, что работа сделана и принята."
+        onSample={() => replaceForm(invoiceToAct(sampleInvoice('СЧ-0014'), data.number), true)}
+        onReset={() => replaceForm(blankAct(), false)}
+        canReset={Boolean(data.client.name.trim() || data.items.some((item) => item.name.trim() || item.price > 0))}
+      />
+
+      {imported !== null ? (
+        <div className="mvp-notice no-print" role="status">
+          <strong>Акт заполнен по счёту № {imported}</strong>
+          <span>Проверьте данные и нажмите «Скачать PDF».</span>
         </div>
-        <div className="tool-header-actions no-print">
-          {lastInvoice ? (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setData(invoiceToAct(lastInvoice, data.number))}
-            >
-              Из последнего счёта
-            </button>
-          ) : null}
+      ) : hasInvoiceContent(lastInvoice) ? (
+        <div className="mvp-notice no-print">
+          <span>Есть счёт № {lastInvoice.number}{lastInvoice.buyer.name ? ` для ${lastInvoice.buyer.name}` : ''}.</span>
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => setData(invoiceToAct(sampleInvoice('СЧ-0014'), data.number))}
+            onClick={() => replaceForm(actForInvoice(lastInvoice, data, data.number), false, lastInvoice.number)}
           >
-            Заполнить примером
+            Заполнить из счёта
           </button>
-          <span className="saved-indicator">
-            <span className="saved-dot" aria-hidden="true" />
-            Сохранено локально
-          </span>
         </div>
-      </div>
+      ) : null}
 
       <div className="workspace">
-        <div className="form-stack no-print">
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">1</span>
-              <h2>Номер, дата и город</h2>
-            </div>
-            <div className="form-grid">
-              <Field label="Номер акта">
-                <TextInput value={data.number} onChange={(e) => setData({ ...data, number: e.target.value })} />
-              </Field>
-              <Field label="Дата">
-                <TextInput type="date" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
-              </Field>
-              <Field label="Город" span2>
-                <TextInput
-                  value={data.city}
-                  onChange={(e) => setData({ ...data, city: e.target.value })}
-                  placeholder="Город"
-                />
-              </Field>
-            </div>
-          </section>
+        <div className="form-stack no-print" key={formKey}>
+          <Step n={1} title="Заказчик" done={Boolean(data.client.name.trim())}>
+            <ClientFields
+              client={data.client}
+              onChange={(client) => setData((current) => ({ ...current, client }))}
+              clients={clients}
+              onRemove={(id) => {
+                remove(id)
+                setData((current) => ({ ...current, client: { ...current.client, id: '' } }))
+              }}
+            />
+          </Step>
 
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">2</span>
-              <h2>Исполнитель</h2>
-            </div>
-            <div className="form-grid">
-              <Field label="ФИО или наименование" span2>
-                <TextInput
-                  value={data.contractor.name}
-                  onChange={(e) => patchContractor({ name: e.target.value })}
-                  placeholder="Фамилия Имя Отчество"
-                />
-              </Field>
-              <Field label="Статус">
-                <SelectInput
-                  value={data.contractor.status}
-                  onChange={(e) => patchContractor({ status: e.target.value as SellerProfile['status'] })}
-                >
-                  <option value="self_employed">Самозанятый (НПД)</option>
-                  <option value="ip">ИП (без НДС)</option>
-                  <option value="individual">Физлицо</option>
-                </SelectInput>
-              </Field>
-              <Field label="ИНН" hint={innHint(data.contractor.inn)}>
-                <TextInput
-                  value={data.contractor.inn}
-                  onChange={(e) => patchContractor({ inn: e.target.value })}
-                  placeholder="10 или 12 цифр"
-                />
-              </Field>
-            </div>
-          </section>
-
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">3</span>
-              <h2>Заказчик</h2>
-            </div>
-            <div className="form-grid">
-              <Field label="Наименование или ФИО" span2>
-                <TextInput
-                  value={data.client.name}
-                  onChange={(e) => patchClient({ name: e.target.value })}
-                  placeholder="Название организации или ФИО"
-                />
-              </Field>
-              <Field label="ИНН" hint={innHint(data.client.inn)}>
-                <TextInput
-                  value={data.client.inn}
-                  onChange={(e) => patchClient({ inn: e.target.value })}
-                  placeholder="10 или 12 цифр"
-                />
-              </Field>
-              <Field label="Адрес">
-                <TextInput
-                  value={data.client.address}
-                  onChange={(e) => patchClient({ address: e.target.value })}
-                  placeholder="Город, улица, дом"
-                />
-              </Field>
-            </div>
-          </section>
-
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">4</span>
-              <h2>Выполненные работы и услуги</h2>
-            </div>
+          <Step n={2} title="Услуга и сумма" done={total > 0 && data.items.some((item) => item.name.trim())}>
             <LineItemsEditor items={data.items} onChange={(items) => setData({ ...data, items })} />
-          </section>
+          </Step>
 
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">5</span>
-              <h2>Примечание</h2>
-            </div>
-            <Field label="Дополнительные условия">
-              <TextArea
-                rows={3}
-                value={data.notes}
-                onChange={(e) => setData({ ...data, notes: e.target.value })}
-                placeholder="Комментарий или особые отметки к акту"
-              />
+          <MyDetails
+            n={3}
+            seller={data.contractor}
+            onChange={patchContractor}
+            initiallyCollapsed={isProfileReady(data.contractor)}
+          />
+
+          <DocMeta
+            number={data.number}
+            date={data.date}
+            onNumber={(number) => setData({ ...data, number })}
+            onDate={(date) => setData({ ...data, date })}
+          >
+            <Field label="Город" span2>
+              <TextInput value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} placeholder="Город" />
             </Field>
-          </section>
+            <Field label="Примечание" span2>
+              <TextArea rows={2} value={data.notes} onChange={(e) => setData({ ...data, notes: e.target.value })} placeholder="Комментарий или особые отметки к акту" />
+            </Field>
+          </DocMeta>
         </div>
 
         <aside className="preview-sticky">
@@ -260,27 +190,16 @@ export function ActPage() {
                 <div className="summary-label">Сумма по акту</div>
                 <div className="summary-amount num">{formatMoney(total)} ₽</div>
               </div>
-              <span className="status-pill status-pill-ok">Без НДС</span>
             </div>
-            <div className="summary-words">{rublesInWords(total)}</div>
             {downloadConfirm.show ? (
-              <DownloadWarning
-                warnings={downloadWarnings}
-                busy={busy}
-                placement="summary"
-                onConfirm={() => downloadConfirm.confirmAnyway(download)}
-              />
+              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
             ) : null}
-            <div className="summary-actions">
-              <button type="button" className="btn btn-lg btn-full" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-                {busy ? 'Собираю PDF...' : 'Скачать PDF'}
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => window.print()}>
-                Печать
-              </button>
-            </div>
+            <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
+              {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+            </button>
           </div>
 
+          <PreviewToggle>
           <section className="preview-sheet" aria-label="Предпросмотр акта">
             <div className="preview-sheet-head">
               <div>
@@ -348,6 +267,7 @@ export function ActPage() {
               <div>Заказчик: ________________ / {data.client.name || '—'}</div>
             </div>
           </section>
+          </PreviewToggle>
         </aside>
       </div>
 
@@ -355,12 +275,7 @@ export function ActPage() {
       <Related current="/akt/" />
 
       {downloadConfirm.show ? (
-        <DownloadWarning
-          warnings={downloadWarnings}
-          busy={busy}
-          placement="mobile"
-          onConfirm={() => downloadConfirm.confirmAnyway(download)}
-        />
+        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>

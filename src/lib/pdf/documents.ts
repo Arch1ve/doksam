@@ -1,4 +1,4 @@
-import { rgb } from 'pdf-lib'
+import { PDFDocument, rgb } from 'pdf-lib'
 import type { ActData, ContractData, InvoiceData, LineItem, ReceiptData } from '../types'
 import { formatDateRu } from '../dates'
 import { formatMoney, itemsTotal, lineTotal } from '../money'
@@ -316,6 +316,24 @@ export async function buildReceiptPdf(data: ReceiptData): Promise<Uint8Array> {
 
 export async function saveInvoicePdf(data: InvoiceData): Promise<void> {
   await downloadPdf(await buildInvoicePdf(data), `schet-${data.number}.pdf`)
+}
+
+/** Счёт и акт в одном PDF: на телефоне один файл скачивается надёжнее, чем два подряд. */
+export async function buildInvoiceWithActPdf(invoice: InvoiceData, act: ActData): Promise<Uint8Array> {
+  const merged = await PDFDocument.create()
+  for (const bytes of [await buildInvoicePdf(invoice), await buildActPdf(act)]) {
+    const source = await PDFDocument.load(bytes)
+    const copied = await merged.copyPages(source, source.getPageIndices())
+    copied.forEach((page) => merged.addPage(page))
+  }
+  merged.setTitle(`Счёт ${invoice.number} и акт ${act.number}`)
+  merged.setCreator('ДокСам')
+  merged.setProducer('ДокСам')
+  return merged.save()
+}
+
+export async function saveInvoiceWithActPdf(invoice: InvoiceData, act: ActData): Promise<void> {
+  await downloadPdf(await buildInvoiceWithActPdf(invoice, act), `schet-i-akt-${invoice.number}.pdf`)
 }
 
 export async function saveActPdf(data: ActData): Promise<void> {

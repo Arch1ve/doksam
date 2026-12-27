@@ -39,7 +39,7 @@ export function Related({ current }: { current: string }) {
   return (
     <section className="related-wrap no-print" aria-label="Другие инструменты и образцы">
       <div className="related-group">
-        <span className="related-label">Другие инструменты</span>
+        <span className="related-label">Другие документы</span>
         <nav className="related" aria-label="Другие генераторы">
           {toolItems
             .filter((item) => item.to !== normalized)
@@ -52,7 +52,7 @@ export function Related({ current }: { current: string }) {
       </div>
       {guideLinks.length ? (
         <div className="related-group">
-          <span className="related-label">Полезные образцы и гайды</span>
+          <span className="related-label">Образцы и инструкции</span>
           <nav className="related" aria-label="Полезные образцы и гайды">
             {guideLinks.map((item) => (
               <Link key={item.to} className="chip-link chip-link-muted" to={item.to}>

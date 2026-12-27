@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Breadcrumbs } from '../components/Breadcrumbs'
 import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
+import { DocMeta, More, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { Related } from '../components/Related'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { receiptDownloadWarnings } from '../lib/documentWarnings'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
+import { isProfileReady, withSavedProfile } from '../lib/profile'
 import { sampleReceipt } from '../lib/sample'
 import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, mergeProfile } from '../lib/storage'
 import type { ReceiptData, SellerProfile } from '../lib/types'
 import { emptySeller } from '../lib/types'
-import { innHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
 
@@ -34,7 +34,8 @@ export function ReceiptPage() {
   usePageSeo(pages.raspiska)
   const [prefill] = useState(() => readPrefill())
   const [data, setData] = useState<ReceiptData>(() => {
-    const base = loadDraft<ReceiptData>('receiptDraft') ?? blankReceipt()
+    const draft = loadDraft<ReceiptData>('receiptDraft')
+    const base = draft ? { ...draft, receiver: withSavedProfile(draft.receiver, loadProfile()) } : blankReceipt()
     if (!hasPrefill(prefill)) return base
     return {
       ...base,
@@ -45,6 +46,8 @@ export function ReceiptPage() {
   useEffect(() => {
     if (hasPrefill(prefill)) clearPrefillParams()
   }, [prefill])
+  const [formKey, setFormKey] = useState(0)
+  const [isSample, setIsSample] = useState(false)
   const [busy, setBusy] = useState(false)
   const downloadWarnings = receiptDownloadWarnings(data)
   const downloadConfirm = useDownloadConfirm(downloadWarnings)
@@ -54,7 +57,7 @@ export function ReceiptPage() {
   }, [data])
 
   const patchReceiver = (patch: Partial<SellerProfile>) => {
-    mergeProfile(patch)
+    if (!isSample) mergeProfile(patch)
     setData((current) => ({ ...current, receiver: { ...current.receiver, ...patch } }))
   }
 
@@ -69,101 +72,39 @@ export function ReceiptPage() {
     }
   }
 
+  const replaceForm = (next: ReceiptData, sample: boolean) => {
+    setIsSample(sample)
+    setData(next)
+    setFormKey((key) => key + 1)
+  }
+
   return (
-    <div className="has-mobile-bar">
-      <Breadcrumbs items={[{ label: 'Главная', to: '/' }, { label: 'Расписка' }]} />
-      <div className="tool-header">
-        <div>
-          <h1>Расписка о получении денег</h1>
-          <p className="lead">
-            Подтверждает получение оплаты или предоплаты за услуги: стороны, сумма прописью, назначение, дата и город.
-          </p>
-        </div>
-        <div className="tool-header-actions no-print">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setData(sampleReceipt(data.number))}
-          >
-            Заполнить примером
-          </button>
-          <span className="saved-indicator">
-            <span className="saved-dot" aria-hidden="true" />
-            Сохранено локально
-          </span>
-        </div>
-      </div>
+    <div className="has-mobile-bar mvp-generator">
+      <ToolHeader
+        title="Расписка о получении денег"
+        lead="Подтверждает, что вы получили оплату или предоплату."
+        onSample={() => replaceForm(sampleReceipt(data.number), true)}
+        onReset={() => replaceForm(blankReceipt(), false)}
+        canReset={Boolean(data.payerName.trim() || data.purpose.trim() || data.amount > 0)}
+      />
 
       <div className="workspace">
-        <div className="form-stack no-print">
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">1</span>
-              <h2>Номер, дата и город</h2>
-            </div>
-            <div className="form-grid">
-              <Field label="Номер расписки">
-                <TextInput value={data.number} onChange={(e) => setData({ ...data, number: e.target.value })} />
-              </Field>
-              <Field label="Дата">
-                <TextInput type="date" value={data.date} onChange={(e) => setData({ ...data, date: e.target.value })} />
-              </Field>
-              <Field label="Город" span2>
-                <TextInput value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} />
-              </Field>
-            </div>
-          </section>
-
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">2</span>
-              <h2>Кто получил деньги</h2>
-            </div>
-            <div className="form-grid">
-              <Field label="ФИО получателя" span2>
-                <TextInput
-                  value={data.receiver.name}
-                  onChange={(e) => patchReceiver({ name: e.target.value })}
-                  placeholder="Фамилия Имя Отчество"
-                />
-              </Field>
-              <Field label="ИНН" hint={innHint(data.receiver.inn)}>
-                <TextInput
-                  value={data.receiver.inn}
-                  onChange={(e) => patchReceiver({ inn: e.target.value })}
-                  placeholder="10 или 12 цифр"
-                />
-              </Field>
-              <Field label="Адрес">
-                <TextInput
-                  value={data.receiver.address}
-                  onChange={(e) => patchReceiver({ address: e.target.value })}
-                  placeholder="Город"
-                />
-              </Field>
-            </div>
-          </section>
-
-          <section className="form-card">
-            <div className="form-card-head">
-              <span className="step-badge">3</span>
-              <h2>От кого и за что</h2>
-            </div>
+        <div className="form-stack no-print" key={formKey}>
+          <Step n={1} title="От кого получили деньги" done={Boolean(data.payerName.trim())}>
             <div className="form-grid">
               <Field label="ФИО плательщика" span2>
-                <TextInput
-                  value={data.payerName}
-                  onChange={(e) => setData({ ...data, payerName: e.target.value })}
-                  placeholder="ФИО или название организации"
-                />
+                <TextInput value={data.payerName} onChange={(e) => setData({ ...data, payerName: e.target.value })} placeholder="ФИО или название организации" />
               </Field>
-              <Field label="Паспорт или комментарий (необязательно)" span2>
-                <TextInput
-                  value={data.payerPassport}
-                  onChange={(e) => setData({ ...data, payerPassport: e.target.value })}
-                  placeholder="Паспортные данные или комментарий (необязательно)"
-                />
+            </div>
+            <More label="Паспорт плательщика">
+              <Field label="Паспортные данные (необязательно)">
+                <TextInput value={data.payerPassport} onChange={(e) => setData({ ...data, payerPassport: e.target.value })} placeholder="Серия и номер, кем выдан" />
               </Field>
+            </More>
+          </Step>
+
+          <Step n={2} title="Сумма и назначение" done={data.amount > 0}>
+            <div className="form-grid">
               <Field label="Сумма, ₽" span2>
                 <TextInput
                   type="number"
@@ -175,16 +116,24 @@ export function ReceiptPage() {
                   onChange={(e) => setData({ ...data, amount: Math.max(0, Number(e.target.value) || 0) })}
                 />
               </Field>
-              <Field label="Назначение платежа" span2>
-                <TextArea
-                  rows={3}
-                  value={data.purpose}
-                  onChange={(e) => setData({ ...data, purpose: e.target.value })}
-                  placeholder="Основание платежа или наименование услуги"
-                />
+              <Field label="За что оплата" span2>
+                <TextArea rows={2} value={data.purpose} onChange={(e) => setData({ ...data, purpose: e.target.value })} placeholder="Основание платежа или наименование услуги" />
               </Field>
             </div>
-          </section>
+          </Step>
+
+          <MyDetails n={3} seller={data.receiver} onChange={patchReceiver} initiallyCollapsed={isProfileReady(data.receiver)} withStatus={false} />
+
+          <DocMeta
+            number={data.number}
+            date={data.date}
+            onNumber={(number) => setData({ ...data, number })}
+            onDate={(date) => setData({ ...data, date })}
+          >
+            <Field label="Город" span2>
+              <TextInput value={data.city} onChange={(e) => setData({ ...data, city: e.target.value })} placeholder="Город" />
+            </Field>
+          </DocMeta>
         </div>
 
         <aside className="preview-sticky">
@@ -194,27 +143,16 @@ export function ReceiptPage() {
                 <div className="summary-label">Сумма расписки</div>
                 <div className="summary-amount num">{formatMoney(data.amount)} ₽</div>
               </div>
-              <span className="status-pill status-pill-ok">PDF готов</span>
             </div>
-            <div className="summary-words">{rublesInWords(data.amount)}</div>
             {downloadConfirm.show ? (
-              <DownloadWarning
-                warnings={downloadWarnings}
-                busy={busy}
-                placement="summary"
-                onConfirm={() => downloadConfirm.confirmAnyway(download)}
-              />
+              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
             ) : null}
-            <div className="summary-actions">
-              <button type="button" className="btn btn-lg btn-full" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-                {busy ? 'Собираю PDF...' : 'Скачать PDF'}
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => window.print()}>
-                Печать
-              </button>
-            </div>
+            <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
+              {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+            </button>
           </div>
 
+          <PreviewToggle>
           <section className="preview-sheet" aria-label="Предпросмотр расписки">
             <div className="preview-sheet-head">
               <div>
@@ -241,6 +179,7 @@ export function ReceiptPage() {
               <div>Получатель: ________________ / {data.receiver.name || '—'}</div>
             </div>
           </section>
+          </PreviewToggle>
         </aside>
       </div>
 
@@ -248,12 +187,7 @@ export function ReceiptPage() {
       <Related current="/raspiska/" />
 
       {downloadConfirm.show ? (
-        <DownloadWarning
-          warnings={downloadWarnings}
-          busy={busy}
-          placement="mobile"
-          onConfirm={() => downloadConfirm.confirmAnyway(download)}
-        />
+        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>

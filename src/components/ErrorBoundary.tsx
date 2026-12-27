@@ -34,7 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <main style={{ padding: 24, fontFamily: 'sans-serif' }}>
           <h1>ДокСам</h1>
           <p>
-            Не удалось показать страницу. <a href="/">Обновить</a>
+            Не удалось показать страницу. <a href={import.meta.env.BASE_URL}>Обновить</a>
           </p>
         </main>
       )
