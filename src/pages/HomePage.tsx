@@ -9,7 +9,6 @@ const documents = [
   { to: '/akt/', title: 'Акт выполненных работ', text: 'Можно создать из счёта в один клик.' },
   { to: '/dogovor/', title: 'Договор с самозанятым', text: 'Предмет, сроки, оплата и пункт о чеке из «Мой налог».' },
   { to: '/raspiska/', title: 'Расписка о получении денег', text: 'Подтверждение оплаты или предоплаты.' },
-  { to: '/kalkulyator-npd/', title: 'Калькулятор налога НПД', text: '4% или 6% с учётом вычета 10 000 ₽.' },
 ]
 
 const steps = [
@@ -35,7 +34,6 @@ export function HomePage() {
             <Link to="/akt/">акт</Link>
             <Link to="/dogovor/">договор</Link>
             <Link to="/raspiska/">расписка</Link>
-            <Link to="/kalkulyator-npd/">калькулятор налога</Link>
           </p>
         </div>
 
@@ -97,6 +95,11 @@ export function HomePage() {
             </li>
           ))}
         </ul>
+        <div className="mvp-useful">
+          <span className="mvp-useful-label">Полезное:</span>
+          <Link to="/kalkulyator-npd/">Калькулятор налога НПД</Link>
+          <Link to="/spravochnik/">Справочник</Link>
+        </div>
       </section>
 
       <div className="mvp-section mvp-faq">

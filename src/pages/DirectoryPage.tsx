@@ -24,12 +24,6 @@ const toolItems = [
     text: 'Шаблон договора с пунктом о статусе плательщика НПД и чеке из «Мой налог».',
   },
   {
-    to: '/kalkulyator-npd/',
-    badge: '4% и 6%',
-    title: 'Калькулятор налога НПД',
-    text: 'Вычет 10 000 ₽, сумма на руки и обратный расчёт суммы счёта.',
-  },
-  {
     to: '/raspiska/',
     badge: 'Наличные / перевод',
     title: 'Расписка о получении денег',
@@ -53,9 +47,9 @@ export function DirectoryPage() {
         </p>
       </section>
 
-      <section className="section-block" aria-label="Бесплатные генераторы и калькулятор">
+      <section className="section-block" aria-label="Бесплатные генераторы документов">
         <div className="section-head">
-          <h2>Бесплатные генераторы и калькулятор</h2>
+          <h2>Бесплатные генераторы документов</h2>
         </div>
         <div className="tools-grid">
           {toolItems.map((tool) => (
@@ -68,6 +62,10 @@ export function DirectoryPage() {
               <span className="tool-link">Открыть инструмент →</span>
             </Link>
           ))}
+        </div>
+        <div className="mvp-useful">
+          <span className="mvp-useful-label">Полезное:</span>
+          <Link to="/kalkulyator-npd/">Калькулятор налога НПД</Link>
         </div>
       </section>
 

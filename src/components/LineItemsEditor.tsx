@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { LineItem } from '../lib/types'
 import { emptyItem } from '../lib/types'
-import { formatMoney, lineTotal } from '../lib/money'
+import { collapseLineItem, formatMoney, lineTotal } from '../lib/money'
 import { Field, TextInput } from './Fields'
 
 function ItemRow({
@@ -17,8 +17,12 @@ function ItemRow({
   onUpdate: (patch: Partial<LineItem>) => void
   onRemove: () => void
 }) {
-  const [detailed, setDetailed] = useState(false)
+  const [detailed, setDetailed] = useState(() => item.quantity !== 1 || item.unit !== 'усл.')
   const showDetails = detailed || item.quantity !== 1 || item.unit !== 'усл.'
+  const collapse = () => {
+    onUpdate(collapseLineItem(item))
+    setDetailed(false)
+  }
 
   return (
     <div className={single ? 'mvp-item' : 'mvp-item mvp-item-multi'}>
@@ -80,9 +84,14 @@ function ItemRow({
         </div>
         <div className="mvp-item-foot">
           {showDetails ? (
-            <span className="num">Итого: {formatMoney(lineTotal(item))} ₽</span>
+            <>
+              <button type="button" className="link-btn mvp-collapse" aria-expanded="true" onClick={collapse}>
+                × Без количества
+              </button>
+              <span className="num">Сумма: {formatMoney(lineTotal(item))} ₽</span>
+            </>
           ) : (
-            <button type="button" className="link-btn" onClick={() => setDetailed(true)}>
+            <button type="button" className="link-btn" aria-expanded="false" onClick={() => setDetailed(true)}>
               Указать количество
             </button>
           )}

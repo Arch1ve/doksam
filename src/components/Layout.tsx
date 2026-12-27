@@ -2,12 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { guides } from '../content/guides'
 
-const navItems = [
+const docItems = [
   { to: '/schet/', label: 'Счёт' },
   { to: '/akt/', label: 'Акт' },
   { to: '/dogovor/', label: 'Договор' },
   { to: '/raspiska/', label: 'Расписка' },
-  { to: '/kalkulyator-npd/', label: 'Налог НПД' },
+]
+
+const usefulItems = [
+  { to: '/kalkulyator-npd/', label: 'Калькулятор НПД' },
   { to: '/spravochnik/', label: 'Справочник' },
 ]
 
@@ -49,8 +52,14 @@ export function Layout({ children }: { children: ReactNode }) {
           </Link>
 
           <nav className="nav nav-desktop" aria-label="Основная навигация">
-            {navItems.map((item) => (
+            {docItems.map((item) => (
               <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+                {item.label}
+              </NavLink>
+            ))}
+            <span className="nav-divider" aria-hidden="true" />
+            {usefulItems.map((item) => (
+              <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? 'active nav-useful' : 'nav-useful')}>
                 {item.label}
               </NavLink>
             ))}
@@ -68,7 +77,19 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
 
         <nav id="mobile-menu" className="mobile-menu" aria-label="Меню" hidden={!menuOpen}>
-          {navItems.map((item) => (
+          <span className="menu-group">Документы</span>
+          {docItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => (isActive ? 'active' : undefined)}
+              onClick={() => setMenuOpen(false)}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          <span className="menu-group">Полезное</span>
+          {usefulItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -85,8 +106,17 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <footer className="site-footer-wrap no-print">
         <div className="site-footer mvp-footer">
-          <nav className="mvp-footer-links" aria-label="Документы и статьи">
-            {navItems.map((item) => (
+          <nav className="mvp-footer-links" aria-label="Документы">
+            <span className="mvp-useful-label">Документы:</span>
+            {docItems.map((item) => (
+              <Link key={item.to} to={item.to}>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <nav className="mvp-footer-links" aria-label="Полезное">
+            <span className="mvp-useful-label">Полезное:</span>
+            {usefulItems.map((item) => (
               <Link key={item.to} to={item.to}>
                 {item.label}
               </Link>

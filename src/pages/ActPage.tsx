@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
-import { ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
+import { DownloadLabel, ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
 import { useClients } from '../hooks/useClients'
@@ -76,7 +76,12 @@ export function ActPage() {
   }, [prefill])
   const [imported, setImported] = useState<string | null>(source ? source.number : null)
   const [formKey, setFormKey] = useState(0)
-  const [isSample, setIsSample] = useState(() => Boolean(source && (location.state as { sample?: boolean } | null)?.sample))
+  const [beforeSample, setBeforeSample] = useState<{ data: ActData; imported: string | null } | null>(() => {
+    if (!source || !(location.state as { sample?: boolean } | null)?.sample) return null
+    const draft = loadDraft<ActData>('actDraft')
+    return { data: draft ? { ...draft, contractor: withSavedProfile(draft.contractor, loadProfile()) } : blankAct(), imported: null }
+  })
+  const isSample = beforeSample !== null
   const { clients, remember, remove } = useClients()
   const [busy, setBusy] = useState(false)
   const downloadWarnings = actDownloadWarnings(data)
@@ -85,8 +90,9 @@ export function ActPage() {
   const total = useMemo(() => itemsTotal(data.items), [data.items])
 
   useEffect(() => {
+    if (isSample) return
     saveDraft('actDraft', data)
-  }, [data])
+  }, [data, isSample])
 
   const patchContractor = (patch: Partial<SellerProfile>) => {
     if (!isSample) mergeProfile(patch)
@@ -109,7 +115,7 @@ export function ActPage() {
   }
 
   const replaceForm = (next: ActData, sample: boolean, from: string | null = null) => {
-    setIsSample(sample)
+    setBeforeSample(sample ? (beforeSample ?? { data, imported }) : null)
     setData(next)
     setImported(from)
     setFormKey((key) => key + 1)
@@ -121,11 +127,13 @@ export function ActPage() {
         title="Акт выполненных работ"
         lead="Подтверждает, что работа сделана и принята."
         onSample={() => replaceForm(invoiceToAct(sampleInvoice('СЧ-0014'), data.number), true)}
+        isSample={isSample}
+        onRestore={() => beforeSample && replaceForm(beforeSample.data, false, beforeSample.imported)}
         onReset={() => replaceForm(blankAct(), false)}
         canReset={Boolean(data.client.name.trim() || data.items.some((item) => item.name.trim() || item.price > 0))}
       />
 
-      {imported !== null ? (
+      {isSample ? null : imported !== null ? (
         <div className="mvp-notice no-print" role="status">
           <strong>Акт заполнен по счёту № {imported}</strong>
           <span>Проверьте данные и нажмите «Скачать PDF».</span>
@@ -195,7 +203,7 @@ export function ActPage() {
               <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
             ) : null}
             <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-              {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+              <DownloadLabel busy={busy} />
             </button>
           </div>
 
@@ -279,11 +287,11 @@ export function ActPage() {
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>
-          <div className="mobile-bar-label">Сумма по акту</div>
+          <div className="mobile-bar-label">Сумма по акту:</div>
           <div className="mobile-bar-total num">{formatMoney(total)} ₽</div>
         </div>
         <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-          {busy ? 'Собираю...' : 'Скачать PDF'}
+          <DownloadLabel busy={busy} short />
         </button>
       </div>
     </div>

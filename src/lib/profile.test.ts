@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { collapseLineItem, lineTotal } from './money'
 import { actForInvoice, actFromInvoice, hasInvoiceContent, isProfileReady, withSavedProfile } from './profile'
 import { sampleInvoice } from './sample'
 import { emptyCounterparty, emptyItem, emptySeller } from './types'
@@ -31,6 +32,15 @@ describe('saved profile', () => {
     expect(isProfileReady({ ...emptySeller(), name: 'Имя' })).toBe(true)
     expect(isProfileReady({ ...emptySeller(), name: 'Имя' }, true)).toBe(false)
     expect(isProfileReady(profile, true)).toBe(true)
+  })
+})
+
+describe('collapseLineItem', () => {
+  it('returns to simple mode and keeps the line total', () => {
+    const item = { id: '1', name: 'Правки', unit: 'час', quantity: 3, price: 1500.5 }
+    const simple = collapseLineItem(item)
+    expect(simple).toEqual({ id: '1', name: 'Правки', unit: 'усл.', quantity: 1, price: 4501.5 })
+    expect(lineTotal(simple)).toBe(lineTotal(item))
   })
 })
 

@@ -18,6 +18,30 @@ describe('simplified MVP', () => {
     }
   })
 
+  it('keeps the tax calculator out of document lists', () => {
+    const home = renderRoute('/')
+    const docs = home.slice(home.indexOf('class="mvp-docs"'), home.indexOf('class="mvp-useful"'))
+    expect(docs).toContain('href="/raspiska/"')
+    expect(docs).not.toContain('/kalkulyator-npd/')
+    expect(home).toContain('Полезное:')
+    const invoice = renderRoute('/schet/')
+    const start = invoice.indexOf('aria-label="Другие генераторы"')
+    expect(invoice.slice(start, invoice.indexOf('</nav>', start))).not.toContain('/kalkulyator-npd/')
+    expect(invoice).toContain('href="/kalkulyator-npd/"')
+  })
+
+  it('labels the mobile bar as the document amount', () => {
+    const labels: Record<string, string> = {
+      '/schet/': 'Сумма в счёте:',
+      '/akt/': 'Сумма по акту:',
+      '/dogovor/': 'Сумма по договору:',
+      '/raspiska/': 'Сумма в расписке:',
+    }
+    for (const [path, label] of Object.entries(labels)) {
+      expect(renderRoute(path)).toContain(`class="mobile-bar-label">${label}<`)
+    }
+  })
+
   it('offers the invoice + act bundle on the invoice page', () => {
     const html = renderRoute('/schet/')
     expect(html).toContain('href="/akt/?from=schet"')

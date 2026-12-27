@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { formatDateRu } from '../lib/dates'
 import { statusShort } from '../lib/status'
 import type { Counterparty, SellerProfile } from '../lib/types'
@@ -10,38 +10,57 @@ export function ToolHeader({
   title,
   lead,
   onSample,
+  onRestore,
+  isSample,
   onReset,
   canReset,
 }: {
   title: string
   lead: string
   onSample: () => void
+  onRestore: () => void
+  isSample: boolean
   onReset: () => void
   canReset: boolean
 }) {
   return (
-    <div className="tool-header mvp-tool-header">
-      <div>
-        <h1>{title}</h1>
-        <p className="lead">{lead}</p>
+    <>
+      <div className="tool-header mvp-tool-header">
+        <div>
+          <h1>{title}</h1>
+          <p className="lead">{lead}</p>
+        </div>
+        {isSample ? null : (
+          <div className="mvp-tool-links no-print">
+            <button type="button" className="link-btn" onClick={onSample}>
+              Показать пример
+            </button>
+            {canReset ? (
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => {
+                  if (window.confirm('Начать новый документ? Ваши реквизиты останутся.')) onReset()
+                }}
+              >
+                Начать заново
+              </button>
+            ) : null}
+          </div>
+        )}
       </div>
-      <div className="mvp-tool-links no-print">
-        <button type="button" className="link-btn" onClick={onSample}>
-          Показать пример
-        </button>
-        {canReset ? (
-          <button
-            type="button"
-            className="link-btn"
-            onClick={() => {
-              if (window.confirm('Начать новый документ? Ваши реквизиты останутся.')) onReset()
-            }}
-          >
-            Начать заново
+      {isSample ? (
+        <div className="mvp-sample no-print" role="status">
+          <div>
+            <strong>Это пример данных</strong>
+            <span>Ваши данные сохранены и вернутся после выхода из примера.</span>
+          </div>
+          <button type="button" className="btn-secondary" onClick={onRestore}>
+            Вернуть мои данные
           </button>
-        ) : null}
-      </div>
-    </div>
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -73,11 +92,14 @@ export function Step({
 }
 
 export function More({ label, children, forceOpen }: { label: string; children: ReactNode; forceOpen?: boolean }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(Boolean(forceOpen))
+  useEffect(() => {
+    if (forceOpen) setOpen(true)
+  }, [forceOpen])
   return (
     <details
       className="mvp-more"
-      open={open || forceOpen}
+      open={open}
       onToggle={(event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
     >
       <summary>{label}</summary>
@@ -176,7 +198,7 @@ export function MyDetails({
           <button type="button" className="link-btn" onClick={() => setCollapsed(false)}>
             Изменить
           </button>
-        ) : ready && seller.name.trim() ? (
+        ) : seller.name.trim() ? (
           <button type="button" className="link-btn" onClick={() => setCollapsed(true)}>
             Готово
           </button>
@@ -193,7 +215,7 @@ export function MyDetails({
               {seller.account ? `, счёт ···${seller.account.slice(-4)}` : ''}
             </span>
           ) : null}
-          <small>Подставили сохранённые реквизиты</small>
+          <small>{ready ? 'Подставили сохранённые реквизиты' : 'Сохранено на этом устройстве'}</small>
         </div>
       ) : (
         <>
@@ -300,5 +322,19 @@ export function PreviewToggle({ children }: { children: ReactNode }) {
       </div>
       {children}
     </div>
+  )
+}
+
+export function DownloadLabel({ busy, short }: { busy: boolean; short?: boolean }) {
+  if (busy) return <>{short ? 'Собираю...' : 'Собираю PDF...'}</>
+  return (
+    <>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 3v12" />
+        <path d="m7 10 5 5 5-5" />
+        <path d="M5 21h14" />
+      </svg>
+      Скачать PDF
+    </>
   )
 }

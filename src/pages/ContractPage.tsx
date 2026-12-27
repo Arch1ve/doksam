@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
-import { ClientFields, DocMeta, More, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
+import { DownloadLabel, ClientFields, DocMeta, More, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { Related } from '../components/Related'
 import { useClients } from '../hooks/useClients'
 import { usePageSeo } from '../hooks/usePageSeo'
@@ -53,15 +53,17 @@ export function ContractPage() {
     if (hasPrefill(prefill)) clearPrefillParams()
   }, [prefill])
   const [formKey, setFormKey] = useState(0)
-  const [isSample, setIsSample] = useState(false)
+  const [beforeSample, setBeforeSample] = useState<ContractData | null>(null)
+  const isSample = beforeSample !== null
   const { clients, remember, remove } = useClients()
   const [busy, setBusy] = useState(false)
   const downloadWarnings = contractDownloadWarnings(data)
   const downloadConfirm = useDownloadConfirm(downloadWarnings)
 
   useEffect(() => {
+    if (isSample) return
     saveDraft('contractDraft', data)
-  }, [data])
+  }, [data, isSample])
 
   const patchContractor = (patch: Partial<SellerProfile>) => {
     if (!isSample) mergeProfile(patch)
@@ -84,7 +86,7 @@ export function ContractPage() {
   }
 
   const replaceForm = (next: ContractData, sample: boolean) => {
-    setIsSample(sample)
+    setBeforeSample(sample ? (beforeSample ?? data) : null)
     setData(next)
     setFormKey((key) => key + 1)
   }
@@ -95,6 +97,8 @@ export function ContractPage() {
         title="Договор с самозанятым"
         lead="Договор оказания услуг с пунктом о чеке из «Мой налог»."
         onSample={() => replaceForm(sampleContract(data.number), true)}
+        isSample={isSample}
+        onRestore={() => beforeSample && replaceForm(beforeSample, false)}
         onReset={() => replaceForm(blankContract(), false)}
         canReset={Boolean(data.client.name.trim() || data.subject.trim() || data.price > 0)}
       />
@@ -166,7 +170,7 @@ export function ContractPage() {
           <div className="summary-card no-print">
             <div className="summary-top">
               <div>
-                <div className="summary-label">Стоимость по договору</div>
+                <div className="summary-label">Сумма по договору</div>
                 <div className="summary-amount num">{formatMoney(data.price)} ₽</div>
               </div>
             </div>
@@ -174,7 +178,7 @@ export function ContractPage() {
               <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
             ) : null}
             <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-              {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+              <DownloadLabel busy={busy} />
             </button>
           </div>
 
@@ -228,11 +232,11 @@ export function ContractPage() {
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>
-          <div className="mobile-bar-label">Стоимость</div>
+          <div className="mobile-bar-label">Сумма по договору:</div>
           <div className="mobile-bar-total num">{formatMoney(data.price)} ₽</div>
         </div>
         <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-          {busy ? 'Собираю...' : 'Скачать PDF'}
+          <DownloadLabel busy={busy} short />
         </button>
       </div>
     </div>

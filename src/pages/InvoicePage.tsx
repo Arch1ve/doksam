@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
 import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
-import { ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
+import { DownloadLabel, ClientFields, DocMeta, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { LineItemsEditor } from '../components/LineItemsEditor'
 import { Related } from '../components/Related'
 import { useClients } from '../hooks/useClients'
@@ -56,7 +56,8 @@ export function InvoicePage() {
     if (hasPrefill(prefill)) clearPrefillParams()
   }, [prefill])
   const [formKey, setFormKey] = useState(0)
-  const [isSample, setIsSample] = useState(false)
+  const [beforeSample, setBeforeSample] = useState<InvoiceData | null>(null)
+  const isSample = beforeSample !== null
   const { clients, remember, remove } = useClients()
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<Mode>('invoice')
@@ -78,9 +79,10 @@ export function InvoicePage() {
   const qrReady = canBuildPaymentQr(qrInput)
 
   useEffect(() => {
+    if (isSample) return
     saveDraft('invoiceDraft', data)
     saveLastInvoice(data)
-  }, [data])
+  }, [data, isSample])
 
   useEffect(() => {
     let cancelled = false
@@ -112,7 +114,7 @@ export function InvoicePage() {
         const next = formatDocNumber('АКТ', peekCounter('act'))
         const act = actForInvoice(data, loadDraft<ActData>('actDraft'), next)
         await pdf.saveInvoiceWithActPdf(data, act)
-        saveDraft('actDraft', act)
+        if (!isSample) saveDraft('actDraft', act)
         if (act.number === next) consumeCounter('act')
       } else {
         await pdf.saveInvoicePdf(data)
@@ -135,7 +137,7 @@ export function InvoicePage() {
   const confirmAnyway = () => downloadConfirm.confirmAnyway(() => download(mode))
 
   const replaceForm = (next: InvoiceData, sample: boolean) => {
-    setIsSample(sample)
+    setBeforeSample(sample ? (beforeSample ?? data) : null)
     setData(next)
     setDone(null)
     setFormKey((key) => key + 1)
@@ -147,7 +149,7 @@ export function InvoicePage() {
       to="/akt/?from=schet"
       state={{ invoice: data, sample: isSample }}
       data-bundle-act={marker ? 'true' : undefined}
-      onClick={() => saveLastInvoice(data)}
+      onClick={() => { if (!isSample) saveLastInvoice(data) }}
     >
       {label}
     </Link>
@@ -161,6 +163,8 @@ export function InvoicePage() {
         title="Счёт на оплату"
         lead="Заполните три шага и скачайте PDF."
         onSample={() => replaceForm(sampleInvoice(data.number), true)}
+        isSample={isSample}
+        onRestore={() => beforeSample && replaceForm(beforeSample, false)}
         onReset={() => replaceForm(blankInvoice(), false)}
         canReset={hasInvoiceContent(data)}
       />
@@ -237,7 +241,7 @@ export function InvoicePage() {
           <div className="summary-card no-print">
             <div className="summary-top">
               <div>
-                <div className="summary-label">Итого по счёту</div>
+                <div className="summary-label">Сумма в счёте</div>
                 <div className="summary-amount num">{formatMoney(total)} ₽</div>
               </div>
               <span className={qrReady ? 'status-pill status-pill-ok' : 'status-pill status-pill-muted'}>
@@ -248,7 +252,7 @@ export function InvoicePage() {
               <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />
             ) : null}
             <button type="button" className="btn btn-full mvp-download" onClick={() => request('invoice')} disabled={busy}>
-              {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+              <DownloadLabel busy={busy} />
             </button>
 
             <div className={done ? 'mvp-bundle done' : 'mvp-bundle'} data-bundle="true" aria-live="polite">
@@ -386,11 +390,11 @@ export function InvoicePage() {
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>
-          <div className="mobile-bar-label">Итого</div>
+          <div className="mobile-bar-label">Сумма в счёте:</div>
           <div className="mobile-bar-total num">{formatMoney(total)} ₽</div>
         </div>
         <button type="button" className="btn" onClick={() => request('invoice')} disabled={busy}>
-          {busy ? 'Собираю...' : 'Скачать PDF'}
+          <DownloadLabel busy={busy} short />
         </button>
       </div>
     </div>

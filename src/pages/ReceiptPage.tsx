@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DownloadWarning, useDownloadConfirm } from '../components/DownloadWarning'
 import { Faq } from '../components/Faq'
 import { Field, TextArea, TextInput } from '../components/Fields'
-import { DocMeta, More, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
+import { DownloadLabel, DocMeta, More, MyDetails, PreviewToggle, Step, ToolHeader } from '../components/Generator'
 import { Related } from '../components/Related'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { receiptDownloadWarnings } from '../lib/documentWarnings'
@@ -47,14 +47,16 @@ export function ReceiptPage() {
     if (hasPrefill(prefill)) clearPrefillParams()
   }, [prefill])
   const [formKey, setFormKey] = useState(0)
-  const [isSample, setIsSample] = useState(false)
+  const [beforeSample, setBeforeSample] = useState<ReceiptData | null>(null)
+  const isSample = beforeSample !== null
   const [busy, setBusy] = useState(false)
   const downloadWarnings = receiptDownloadWarnings(data)
   const downloadConfirm = useDownloadConfirm(downloadWarnings)
 
   useEffect(() => {
+    if (isSample) return
     saveDraft('receiptDraft', data)
-  }, [data])
+  }, [data, isSample])
 
   const patchReceiver = (patch: Partial<SellerProfile>) => {
     if (!isSample) mergeProfile(patch)
@@ -73,7 +75,7 @@ export function ReceiptPage() {
   }
 
   const replaceForm = (next: ReceiptData, sample: boolean) => {
-    setIsSample(sample)
+    setBeforeSample(sample ? (beforeSample ?? data) : null)
     setData(next)
     setFormKey((key) => key + 1)
   }
@@ -84,6 +86,8 @@ export function ReceiptPage() {
         title="Расписка о получении денег"
         lead="Подтверждает, что вы получили оплату или предоплату."
         onSample={() => replaceForm(sampleReceipt(data.number), true)}
+        isSample={isSample}
+        onRestore={() => beforeSample && replaceForm(beforeSample, false)}
         onReset={() => replaceForm(blankReceipt(), false)}
         canReset={Boolean(data.payerName.trim() || data.purpose.trim() || data.amount > 0)}
       />
@@ -140,7 +144,7 @@ export function ReceiptPage() {
           <div className="summary-card no-print">
             <div className="summary-top">
               <div>
-                <div className="summary-label">Сумма расписки</div>
+                <div className="summary-label">Сумма в расписке</div>
                 <div className="summary-amount num">{formatMoney(data.amount)} ₽</div>
               </div>
             </div>
@@ -148,7 +152,7 @@ export function ReceiptPage() {
               <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
             ) : null}
             <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-              {busy ? 'Собираю PDF...' : 'Скачать PDF'}
+              <DownloadLabel busy={busy} />
             </button>
           </div>
 
@@ -191,11 +195,11 @@ export function ReceiptPage() {
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>
-          <div className="mobile-bar-label">Сумма</div>
+          <div className="mobile-bar-label">Сумма в расписке:</div>
           <div className="mobile-bar-total num">{formatMoney(data.amount)} ₽</div>
         </div>
         <button type="button" className="btn" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
-          {busy ? 'Собираю...' : 'Скачать PDF'}
+          <DownloadLabel busy={busy} short />
         </button>
       </div>
     </div>

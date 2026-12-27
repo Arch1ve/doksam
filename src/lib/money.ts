@@ -10,6 +10,11 @@ export function lineTotal(item: Pick<LineItem, 'quantity' | 'price'>): number {
   return roundMoney(quantity * price)
 }
 
+/** Возвращает позицию в простой вид: количество 1, а сумма строки становится ценой. */
+export function collapseLineItem(item: LineItem): LineItem {
+  return { ...item, unit: 'усл.', quantity: 1, price: lineTotal(item) }
+}
+
 export function itemsTotal(items: Array<Pick<LineItem, 'quantity' | 'price'>>): number {
   return roundMoney(items.reduce((sum, item) => sum + lineTotal(item), 0))
 }
