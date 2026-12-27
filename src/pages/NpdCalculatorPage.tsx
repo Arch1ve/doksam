@@ -76,7 +76,7 @@ export function NpdCalculatorPage() {
                 className={mode === 'reverse' ? 'seg-btn active' : 'seg-btn'}
                 onClick={() => setMode('reverse')}
               >
-                Сколько выставить «на руки»
+                Сумма на руки
               </button>
             </div>
           </div>
@@ -100,7 +100,7 @@ export function NpdCalculatorPage() {
                 className={client === 'business' ? 'seg-btn active' : 'seg-btn'}
                 onClick={() => setClient('business')}
               >
-                ООО или ИП · 6%
+                ООО/ИП · 6%
               </button>
             </div>
           </div>
@@ -229,7 +229,7 @@ export function NpdCalculatorPage() {
           </dl>
 
           <Link className="btn btn-lg btn-full" to={invoiceLink(result.gross)}>
-            Выставить счёт на {formatMoney(result.gross)} ₽ →
+            Выставить счёт на эту сумму
           </Link>
           <p className="muted-note">
             Расчёт справочный. Точную сумму налога и остаток вычета показывает приложение «Мой налог». После оплаты не
@@ -261,7 +261,7 @@ export function NpdCalculatorPage() {
           <p>
             Часто с заказчиком договариваются о сумме, которую исполнитель хочет получить после налога. Тогда в счёте
             нужно указать больше: при ставке 4% сумма на руки делится на 0,96, при 6% — на 0,94. Если действует вычет,
-            делитель 0,97 или 0,96. Переключите режим на «Сколько выставить «на руки»», и калькулятор подберёт сумму с
+            делитель 0,97 или 0,96. Переключите режим на «Сумма на руки», и калькулятор подберёт сумму с
             точностью до копейки.
           </p>
           <h2>Ограничения режима</h2>

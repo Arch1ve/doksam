@@ -425,3 +425,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 @media (max-width: 768px) { .mvp-sample .btn-secondary { width: 100%; } }
 
 .mvp-item-foot .mvp-collapse { color: var(--accent-ink); font-weight: 700; text-decoration-color: var(--accent-border); }
+
+.seg-btn, .preset-chip, .chip-link, .link-btn, .menu-toggle { white-space: nowrap; }
+.segmented { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.seg-btn { min-width: 0; padding: 9px 6px; }
