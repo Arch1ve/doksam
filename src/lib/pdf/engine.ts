@@ -170,10 +170,13 @@ export async function downloadPdf(bytes: Uint8Array, filename: string): Promise<
   const link = document.createElement('a')
   link.href = url
   link.download = filename
+  link.rel = 'noopener'
   document.body.appendChild(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  // Safari на iOS открывает blob не сразу, а иногда игнорирует download и показывает PDF во вкладке.
+  // Если освободить ссылку сразу, PDF может не успеть открыться, поэтому ждём минуту.
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 export async function qrPngBytes(payload: string): Promise<Uint8Array> {

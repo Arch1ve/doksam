@@ -105,6 +105,41 @@ for (const page of allPages) {
   }
 }
 
+// Старые адреса удалённых страниц: постоянное перенаправление на главную (meta refresh + JS), noindex.
+const removedPaths = [
+  'dlya-dizaynera',
+  'dlya-fotografa',
+  'dlya-kopiraytera',
+  'dlya-marketologa',
+  'dlya-mastera-remonta',
+  'dlya-perevodchika',
+  'dlya-programmista',
+  'dlya-psihologa',
+  'dlya-repetitora',
+  'dlya-smm',
+]
+const redirectHtml = `<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, follow" />
+    <meta http-equiv="refresh" content="0; url=/" />
+    <link rel="canonical" href="https://doksam.ru/" />
+    <title>ДокСам — страница переехала</title>
+    <script>location.replace('/' + location.search + location.hash)</script>
+  </head>
+  <body>
+    <p>Страница переехала. <a href="/">Перейти на главную ДокСам</a>.</p>
+  </body>
+</html>
+`
+for (const slug of removedPaths) {
+  const outDir = resolve(distDir, slug)
+  mkdirSync(outDir, { recursive: true })
+  writeFileSync(resolve(outDir, 'index.html'), redirectHtml)
+}
+
 // Generate sitemap.xml
 const sitemapLines = [
   '<?xml version="1.0" encoding="UTF-8"?>',

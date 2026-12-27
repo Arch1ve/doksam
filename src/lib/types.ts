@@ -1,3 +1,4 @@
+import { createId } from './id'
 export type SellerStatus = 'self_employed' | 'ip' | 'individual'
 
 export interface SellerProfile {
@@ -104,7 +105,7 @@ export const emptyCounterparty = (): Counterparty => ({
 })
 
 export const emptyItem = (): LineItem => ({
-  id: crypto.randomUUID(),
+  id: createId(),
   name: '',
   unit: 'усл.',
   quantity: 1,

@@ -1,3 +1,4 @@
+import { createId } from './id'
 import type { ActData, ContractData, InvoiceData, ReceiptData } from './types'
 import { todayIso } from './dates'
 
@@ -26,8 +27,8 @@ export function sampleInvoice(number: string): InvoiceData {
       email: '',
     },
     items: [
-      { id: crypto.randomUUID(), name: 'Дизайн лендинга', unit: 'усл.', quantity: 1, price: 25000 },
-      { id: crypto.randomUUID(), name: 'Правки макета', unit: 'час', quantity: 3, price: 1500 },
+      { id: createId(), name: 'Дизайн лендинга', unit: 'усл.', quantity: 1, price: 25000 },
+      { id: createId(), name: 'Правки макета', unit: 'час', quantity: 3, price: 1500 },
     ],
     notes: 'Оплата в течение 5 рабочих дней.',
   }
@@ -40,7 +41,7 @@ export function invoiceToAct(invoice: InvoiceData, number: string): ActData {
     city: invoice.seller.address || '',
     contractor: invoice.seller,
     client: invoice.buyer,
-    items: invoice.items.map((item) => ({ ...item, id: crypto.randomUUID() })),
+    items: invoice.items.map((item) => ({ ...item, id: createId() })),
     notes: invoice.notes,
   }
 }

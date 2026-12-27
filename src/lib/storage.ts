@@ -1,3 +1,4 @@
+import { createId } from './id'
 import type { Counterparty, DocumentCounters, InvoiceData, SellerProfile } from './types'
 import { emptySeller } from './types'
 
@@ -26,8 +27,20 @@ const defaultCounters = (): DocumentCounters => ({
   receipt: 1,
 })
 
+// В приватном режиме старого Safari и при запрете данных сайтов само обращение
+// к localStorage бросает SecurityError, поэтому хранилище берём через try/catch.
+function getStorage(): Storage | null {
+  try {
+    if (typeof window === 'undefined') return null
+    return window.localStorage ?? null
+  } catch {
+    return null
+  }
+}
+
 function readJson<T>(key: string, fallback: T): T {
-  if (typeof localStorage === 'undefined') return fallback
+  const localStorage = getStorage()
+  if (!localStorage) return fallback
   try {
     let raw = localStorage.getItem(key)
     if (raw === null) {
@@ -42,8 +55,13 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 function writeJson(key: string, value: unknown): void {
-  if (typeof localStorage === 'undefined') return
-  localStorage.setItem(key, JSON.stringify(value))
+  const localStorage = getStorage()
+  if (!localStorage) return
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // QuotaExceededError (приватный режим старого Safari) или запрет записи: работаем без сохранения
+  }
 }
 
 export function loadProfile(): SellerProfile {
@@ -76,7 +94,7 @@ export function removeClient(id: string): Counterparty[] {
 
 export function upsertClient(client: Counterparty): Counterparty[] {
   const clients = loadClients()
-  const id = client.id || crypto.randomUUID()
+  const id = client.id || createId()
   const nextClient = { ...client, id }
   const index = clients.findIndex(
     (item) => item.id === id || (item.name.trim() && item.name.trim() === nextClient.name.trim()),
@@ -120,9 +138,15 @@ export function saveDraft(key: keyof typeof KEYS, value: unknown): void {
 }
 
 export function clearAllData(): void {
+  const localStorage = getStorage()
+  if (!localStorage) return
   Object.values(KEYS).forEach((key) => {
-    localStorage.removeItem(key)
-    localStorage.removeItem(legacyKey(key))
+    try {
+      localStorage.removeItem(key)
+      localStorage.removeItem(legacyKey(key))
+    } catch {
+      // хранилище недоступно — удалять нечего
+    }
   })
 }
 
