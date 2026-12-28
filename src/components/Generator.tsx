@@ -5,6 +5,7 @@ import type { Counterparty, SellerProfile } from '../lib/types'
 import { emptyCounterparty } from '../lib/types'
 import { accountHint, bikHint, corrAccountHint, innHint } from '../lib/validators'
 import { Field, SelectInput, TextInput } from './Fields'
+import { track, type DocType } from '../analytics'
 
 export function ToolHeader({
   title,
@@ -14,7 +15,9 @@ export function ToolHeader({
   isSample,
   onReset,
   canReset,
+  doc,
 }: {
+  doc: DocType
   title: string
   lead: string
   onSample: () => void
@@ -32,7 +35,14 @@ export function ToolHeader({
         </div>
         {isSample ? null : (
           <div className="mvp-tool-links no-print">
-            <button type="button" className="link-btn" onClick={onSample}>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                track(`sample-fill-${doc}`)
+                onSample()
+              }}
+            >
               Показать пример
             </button>
             {canReset ? (
@@ -40,7 +50,10 @@ export function ToolHeader({
                 type="button"
                 className="link-btn"
                 onClick={() => {
-                  if (window.confirm('Начать новый документ? Ваши реквизиты останутся.')) onReset()
+                  if (window.confirm('Начать новый документ? Ваши реквизиты останутся.')) {
+                    track(`reset-${doc}`)
+                    onReset()
+                  }
                 }}
               >
                 Начать заново
@@ -308,7 +321,7 @@ export function ClientFields({
   )
 }
 
-export function PreviewToggle({ children }: { children: ReactNode }) {
+export function PreviewToggle({ children, doc }: { children: ReactNode; doc: DocType }) {
   const [open, setOpen] = useState(false)
   return (
     <div className={open ? 'mvp-preview open' : 'mvp-preview'}>
@@ -316,7 +329,10 @@ export function PreviewToggle({ children }: { children: ReactNode }) {
         <button type="button" className="btn-ghost btn-full mvp-preview-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? 'Скрыть предпросмотр' : 'Посмотреть документ'}
         </button>
-        <button type="button" className="link-btn mvp-print" onClick={() => window.print()}>
+        <button type="button" className="link-btn mvp-print" onClick={() => {
+          track(`print-${doc}`)
+          window.print()
+        }}>
           Распечатать
         </button>
       </div>

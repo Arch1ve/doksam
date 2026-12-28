@@ -18,6 +18,8 @@ import type { ReceiptData, SellerProfile } from '../lib/types'
 import { emptySeller } from '../lib/types'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { track } from '../analytics'
+import { useFormStart } from '../hooks/useFormStart'
 
 function blankReceipt(): ReceiptData {
   return {
@@ -53,7 +55,8 @@ export function ReceiptPage() {
   const isSample = beforeSample !== null
   const [busy, setBusy] = useState(false)
   const downloadWarnings = receiptDownloadWarnings(data)
-  const downloadConfirm = useDownloadConfirm(downloadWarnings)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings, () => track('validation-error-raspiska'))
+  const formStart = useFormStart('raspiska')
 
   useEffect(() => {
     if (isSample) return
@@ -69,6 +72,7 @@ export function ReceiptPage() {
     setBusy(true)
     try {
       const { saveReceiptPdf } = await import('../lib/pdf/documents')
+      track('pdf-download-raspiska')
       await saveReceiptPdf(data)
       consumeCounter('receipt')
     } finally {
@@ -85,6 +89,7 @@ export function ReceiptPage() {
   return (
     <div className="has-mobile-bar mvp-generator">
       <ToolHeader
+        doc="raspiska"
         title="Расписка о получении денег"
         lead="Подтверждает, что вы получили оплату или предоплату."
         onSample={() => replaceForm(sampleReceipt(data.number), true)}
@@ -95,7 +100,7 @@ export function ReceiptPage() {
       />
 
       <div className="workspace">
-        <div className="form-stack no-print" key={formKey}>
+        <div className="form-stack no-print" key={formKey} {...formStart}>
           <Step n={1} title="От кого получили деньги" done={Boolean(data.payerName.trim())}>
             <div className="form-grid">
               <Field label="ФИО плательщика" span2>
@@ -151,14 +156,17 @@ export function ReceiptPage() {
               </div>
             </div>
             {downloadConfirm.show ? (
-              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
+              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => {
+                track('download-anyway-raspiska')
+                downloadConfirm.confirmAnyway(download)
+              }} />
             ) : null}
             <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
               <DownloadLabel busy={busy} />
             </button>
           </div>
 
-          <PreviewToggle>
+          <PreviewToggle doc="raspiska">
           <section className="preview-sheet" aria-label="Предпросмотр расписки">
             <div className="preview-sheet-head">
               <div>
@@ -196,7 +204,10 @@ export function ReceiptPage() {
       <Related current="/raspiska/" />
 
       {downloadConfirm.show ? (
-        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
+        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => {
+                track('download-anyway-raspiska')
+                downloadConfirm.confirmAnyway(download)
+              }} />
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>

@@ -22,6 +22,8 @@ import type { ActData, InvoiceData, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { track } from '../analytics'
+import { useFormStart } from '../hooks/useFormStart'
 
 function blankAct(): ActData {
   return {
@@ -87,7 +89,8 @@ export function ActPage() {
   const { clients, remember, remove } = useClients()
   const [busy, setBusy] = useState(false)
   const downloadWarnings = actDownloadWarnings(data)
-  const downloadConfirm = useDownloadConfirm(downloadWarnings)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings, () => track('validation-error-akt'))
+  const formStart = useFormStart('akt')
   const lastInvoice = loadLastInvoice()
   const total = useMemo(() => itemsTotal(data.items), [data.items])
 
@@ -105,6 +108,7 @@ export function ActPage() {
     setBusy(true)
     try {
       const { saveActPdf } = await import('../lib/pdf/documents')
+      track('pdf-download-akt')
       await saveActPdf(data)
       consumeCounter('act')
       if (!isSample) {
@@ -126,6 +130,7 @@ export function ActPage() {
   return (
     <div className="has-mobile-bar mvp-generator">
       <ToolHeader
+        doc="akt"
         title="Акт выполненных работ"
         lead="Подтверждает, что работа сделана и принята."
         onSample={() => replaceForm(invoiceToAct(sampleInvoice('СЧ-0014'), data.number), true)}
@@ -146,7 +151,10 @@ export function ActPage() {
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => replaceForm(actForInvoice(lastInvoice, data, data.number), false, lastInvoice.number)}
+            onClick={() => {
+              track('fill-akt-from-schet')
+              replaceForm(actForInvoice(lastInvoice, data, data.number), false, lastInvoice.number)
+            }}
           >
             Заполнить из счёта
           </button>
@@ -154,7 +162,7 @@ export function ActPage() {
       ) : null}
 
       <div className="workspace">
-        <div className="form-stack no-print" key={formKey}>
+        <div className="form-stack no-print" key={formKey} {...formStart}>
           <Step n={1} title="Заказчик" done={Boolean(data.client.name.trim())}>
             <ClientFields
               client={data.client}
@@ -202,14 +210,17 @@ export function ActPage() {
               </div>
             </div>
             {downloadConfirm.show ? (
-              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
+              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => {
+                track('download-anyway-akt')
+                downloadConfirm.confirmAnyway(download)
+              }} />
             ) : null}
             <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
               <DownloadLabel busy={busy} />
             </button>
           </div>
 
-          <PreviewToggle>
+          <PreviewToggle doc="akt">
           <section className="preview-sheet" aria-label="Предпросмотр акта">
             <div className="preview-sheet-head">
               <div>
@@ -288,7 +299,10 @@ export function ActPage() {
       <Related current="/akt/" />
 
       {downloadConfirm.show ? (
-        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
+        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => {
+                track('download-anyway-akt')
+                downloadConfirm.confirmAnyway(download)
+              }} />
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>

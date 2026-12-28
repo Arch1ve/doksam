@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { track } from '../analytics'
 
 const toolItems = [
   { to: '/schet/', label: 'Счёт на оплату' },
@@ -6,6 +7,15 @@ const toolItems = [
   { to: '/dogovor/', label: 'Договор с самозанятым' },
   { to: '/raspiska/', label: 'Расписка' },
 ]
+
+/** Короткое имя инструмента для событий goto-<from>-<to>. */
+const toolSlug: Record<string, string> = {
+  '/schet/': 'schet',
+  '/akt/': 'akt',
+  '/dogovor/': 'dogovor',
+  '/raspiska/': 'raspiska',
+  '/kalkulyator-npd/': 'npd',
+}
 
 const guidesByTool: Record<string, Array<{ to: string; label: string }>> = {
   '/schet/': [
@@ -44,7 +54,16 @@ export function Related({ current }: { current: string }) {
           {toolItems
             .filter((item) => item.to !== normalized)
             .map((item) => (
-              <Link key={item.to} className="chip-link" to={item.to}>
+              <Link
+                key={item.to}
+                className="chip-link"
+                to={item.to}
+                onClick={() => {
+                  const from = toolSlug[normalized]
+                  const to = toolSlug[item.to]
+                  if (from && to) track(`goto-${from}-${to}`)
+                }}
+              >
                 {item.label}
               </Link>
             ))}

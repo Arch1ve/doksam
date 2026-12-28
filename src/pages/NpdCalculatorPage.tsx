@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
@@ -17,6 +17,7 @@ import {
   type NpdMode,
 } from '../lib/npd'
 import { pages } from '../seo'
+import { track } from '../analytics'
 
 const presets = [10000, 30000, 50000, 100000]
 
@@ -31,6 +32,14 @@ export function NpdCalculatorPage() {
   const [amountInput, setAmountInput] = useState('30000')
   const [useBonus, setUseBonus] = useState(true)
   const [bonusInput, setBonusInput] = useState(String(NPD_BONUS_TOTAL))
+
+  const used = useRef(false)
+  /** npd-calc-use: первое действие пользователя в калькуляторе, один раз за показ страницы. */
+  const markUse = () => {
+    if (used.current) return
+    used.current = true
+    track('npd-calc-use')
+  }
 
   const amount = Math.max(0, Number(amountInput.replace(',', '.')) || 0)
   const bonusRemaining = useBonus ? clampBonus(Number(bonusInput.replace(',', '.')) || 0) : 0
@@ -67,7 +76,10 @@ export function NpdCalculatorPage() {
                 role="tab"
                 aria-selected={mode === 'forward'}
                 className={mode === 'forward' ? 'seg-btn active' : 'seg-btn'}
-                onClick={() => setMode('forward')}
+                onClick={() => {
+                markUse()
+                setMode('forward')
+              }}
               >
                 Налог с суммы
               </button>
@@ -76,7 +88,10 @@ export function NpdCalculatorPage() {
                 role="tab"
                 aria-selected={mode === 'reverse'}
                 className={mode === 'reverse' ? 'seg-btn active' : 'seg-btn'}
-                onClick={() => setMode('reverse')}
+                onClick={() => {
+                markUse()
+                setMode('reverse')
+              }}
               >
                 Сумма на руки
               </button>
@@ -91,7 +106,10 @@ export function NpdCalculatorPage() {
                 role="tab"
                 aria-selected={client === 'individual'}
                 className={client === 'individual' ? 'seg-btn active' : 'seg-btn'}
-                onClick={() => setClient('individual')}
+                onClick={() => {
+                markUse()
+                setClient('individual')
+              }}
               >
                 Физлицо · 4%
               </button>
@@ -100,7 +118,10 @@ export function NpdCalculatorPage() {
                 role="tab"
                 aria-selected={client === 'business'}
                 className={client === 'business' ? 'seg-btn active' : 'seg-btn'}
-                onClick={() => setClient('business')}
+                onClick={() => {
+                markUse()
+                setClient('business')
+              }}
               >
                 ООО/ИП · 6%
               </button>
@@ -116,7 +137,10 @@ export function NpdCalculatorPage() {
                 inputMode="decimal"
                 className="input-lg num"
                 value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
+                onChange={(e) => {
+                  markUse()
+                  setAmountInput(e.target.value)
+                }}
               />
             </Field>
             <div className="preset-row" aria-label="Быстрый выбор суммы">
@@ -125,7 +149,10 @@ export function NpdCalculatorPage() {
                   key={val}
                   type="button"
                   className={amount === val ? 'preset-chip active num' : 'preset-chip num'}
-                  onClick={() => setAmountInput(String(val))}
+                  onClick={() => {
+                  markUse()
+                  setAmountInput(String(val))
+                }}
                 >
                   {val.toLocaleString('ru-RU')} ₽
                 </button>
@@ -135,7 +162,10 @@ export function NpdCalculatorPage() {
 
           <div className="calc-bonus-box">
             <label className="checkbox-row">
-              <input type="checkbox" checked={useBonus} onChange={(e) => setUseBonus(e.target.checked)} />
+              <input type="checkbox" checked={useBonus} onChange={(e) => {
+                  markUse()
+                  setUseBonus(e.target.checked)
+                }} />
               <span>Учитывать налоговый вычет 10 000 ₽</span>
             </label>
             {useBonus ? (
@@ -149,7 +179,10 @@ export function NpdCalculatorPage() {
                     inputMode="decimal"
                     className="num"
                     value={bonusInput}
-                    onChange={(e) => setBonusInput(e.target.value)}
+                    onChange={(e) => {
+                    markUse()
+                    setBonusInput(e.target.value)
+                  }}
                   />
                 </Field>
                 <div className="bonus-meter">
@@ -230,7 +263,7 @@ export function NpdCalculatorPage() {
             </div>
           </dl>
 
-          <Link className="btn btn-lg btn-full" to={invoiceLink(result.gross)}>
+          <Link className="btn btn-lg btn-full" to={invoiceLink(result.gross)} onClick={() => track('goto-npd-schet')}>
             Выставить счёт на эту сумму
           </Link>
           <p className="muted-note">

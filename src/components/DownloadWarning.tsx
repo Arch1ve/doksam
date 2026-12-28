@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export function useDownloadConfirm(warnings: string[]) {
+export function useDownloadConfirm(warnings: string[], onBlocked?: () => void) {
   const [asked, setAsked] = useState(false)
   const key = warnings.join('|')
 
@@ -12,6 +12,11 @@ export function useDownloadConfirm(warnings: string[]) {
 
   const guard = (download: () => void | Promise<void>) => {
     if (warnings.length > 0 && !asked) {
+      try {
+        onBlocked?.()
+      } catch {
+        // аналитика не должна мешать скачиванию
+      }
       setAsked(true)
       return
     }

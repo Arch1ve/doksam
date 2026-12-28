@@ -21,6 +21,8 @@ import { emptyCounterparty, emptySeller } from '../lib/types'
 import { dateRangeHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { track } from '../analytics'
+import { useFormStart } from '../hooks/useFormStart'
 
 function blankContract(): ContractData {
   return {
@@ -60,7 +62,8 @@ export function ContractPage() {
   const { clients, remember, remove } = useClients()
   const [busy, setBusy] = useState(false)
   const downloadWarnings = contractDownloadWarnings(data)
-  const downloadConfirm = useDownloadConfirm(downloadWarnings)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings, () => track('validation-error-dogovor'))
+  const formStart = useFormStart('dogovor')
 
   useEffect(() => {
     if (isSample) return
@@ -76,6 +79,7 @@ export function ContractPage() {
     setBusy(true)
     try {
       const { saveContractPdf } = await import('../lib/pdf/documents')
+      track('pdf-download-dogovor')
       await saveContractPdf(data)
       consumeCounter('contract')
       if (!isSample) {
@@ -96,6 +100,7 @@ export function ContractPage() {
   return (
     <div className="has-mobile-bar mvp-generator">
       <ToolHeader
+        doc="dogovor"
         title="Договор с самозанятым"
         lead="Договор оказания услуг с пунктом о чеке из «Мой налог»."
         onSample={() => replaceForm(sampleContract(data.number), true)}
@@ -106,7 +111,7 @@ export function ContractPage() {
       />
 
       <div className="workspace">
-        <div className="form-stack no-print" key={formKey}>
+        <div className="form-stack no-print" key={formKey} {...formStart}>
           <Step n={1} title="Заказчик" done={Boolean(data.client.name.trim())}>
             <ClientFields
               client={data.client}
@@ -177,14 +182,17 @@ export function ContractPage() {
               </div>
             </div>
             {downloadConfirm.show ? (
-              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
+              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={() => {
+                track('download-anyway-dogovor')
+                downloadConfirm.confirmAnyway(download)
+              }} />
             ) : null}
             <button type="button" className="btn btn-full mvp-download" onClick={() => downloadConfirm.guard(download)} disabled={busy}>
               <DownloadLabel busy={busy} />
             </button>
           </div>
 
-          <PreviewToggle>
+          <PreviewToggle doc="dogovor">
           <section className="preview-sheet" aria-label="Предпросмотр договора">
             <div className="preview-sheet-head">
               <div>
@@ -233,7 +241,10 @@ export function ContractPage() {
       <Related current="/dogovor/" />
 
       {downloadConfirm.show ? (
-        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => downloadConfirm.confirmAnyway(download)} />
+        <DownloadWarning warnings={downloadWarnings} busy={busy} placement="mobile" onConfirm={() => {
+                track('download-anyway-dogovor')
+                downloadConfirm.confirmAnyway(download)
+              }} />
       ) : null}
       <div className="mobile-action-bar no-print">
         <div>

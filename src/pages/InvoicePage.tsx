@@ -24,6 +24,8 @@ import { invoiceDownloadWarnings } from '../lib/documentWarnings'
 import { accountHint, bikHint, corrAccountHint, emailHint, phoneHint } from '../lib/validators'
 import { rublesInWords } from '../lib/words'
 import { pages } from '../seo'
+import { track } from '../analytics'
+import { useFormStart } from '../hooks/useFormStart'
 
 function blankInvoice(): InvoiceData {
   return {
@@ -66,7 +68,8 @@ export function InvoicePage() {
   const [done, setDone] = useState<Mode | null>(null)
   const [qrUrl, setQrUrl] = useState('')
   const downloadWarnings = invoiceDownloadWarnings(data)
-  const downloadConfirm = useDownloadConfirm(downloadWarnings)
+  const downloadConfirm = useDownloadConfirm(downloadWarnings, () => track('validation-error-schet'))
+  const formStart = useFormStart('schet')
   const total = useMemo(() => itemsTotal(data.items), [data.items])
   const qrInput = {
     name: data.seller.name,
@@ -115,10 +118,12 @@ export function InvoicePage() {
       if (kind === 'bundle') {
         const next = formatDocNumber('АКТ', peekCounter('act'))
         const act = actForInvoice(data, loadDraft<ActData>('actDraft'), next)
+        track('pdf-download-schet-akt')
         await pdf.saveInvoiceWithActPdf(data, act)
         if (!isSample) saveDraft('actDraft', act)
         if (act.number === next) consumeCounter('act')
       } else {
+        track('pdf-download-schet')
         await pdf.saveInvoicePdf(data)
       }
       consumeCounter('invoice')
@@ -136,7 +141,10 @@ export function InvoicePage() {
     setMode(kind)
     downloadConfirm.guard(() => download(kind))
   }
-  const confirmAnyway = () => downloadConfirm.confirmAnyway(() => download(mode))
+  const confirmAnyway = () => {
+    track('download-anyway-schet')
+    downloadConfirm.confirmAnyway(() => download(mode))
+  }
 
   const replaceForm = (next: InvoiceData, sample: boolean) => {
     setBeforeSample(sample ? (beforeSample ?? data) : null)
@@ -151,7 +159,10 @@ export function InvoicePage() {
       to="/akt/?from=schet"
       state={{ invoice: data, sample: isSample }}
       data-bundle-act={marker ? 'true' : undefined}
-      onClick={() => { if (!isSample) saveLastInvoice(data) }}
+      onClick={() => {
+        track('goto-schet-akt')
+        if (!isSample) saveLastInvoice(data)
+      }}
     >
       {label}
     </Link>
@@ -162,6 +173,7 @@ export function InvoicePage() {
   return (
     <div className="has-mobile-bar mvp-generator">
       <ToolHeader
+        doc="schet"
         title="Счёт на оплату"
         lead="Заполните три шага и скачайте PDF."
         onSample={() => replaceForm(sampleInvoice(data.number), true)}
@@ -172,7 +184,7 @@ export function InvoicePage() {
       />
 
       <div className="workspace">
-        <div className="form-stack no-print" key={formKey}>
+        <div className="form-stack no-print" key={formKey} {...formStart}>
           <Step n={1} title="Кому выставляете счёт" done={Boolean(data.buyer.name.trim())}>
             <ClientFields
               client={data.buyer}
@@ -269,7 +281,7 @@ export function InvoicePage() {
             </div>
           </div>
 
-          <PreviewToggle>
+          <PreviewToggle doc="schet">
           <section className="preview-sheet" aria-label="Предпросмотр счёта">
             <div className="preview-sheet-head">
               <div>
