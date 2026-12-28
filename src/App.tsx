@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { CookieBanner } from './components/CookieBanner'
 import { GoatCounterRouteTracker } from './components/GoatCounterRouteTracker'
 import { HomePage } from './pages/HomePage'
 import { InvoicePage } from './pages/InvoicePage'
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
+      <CookieBanner />
     </>
   )
 }
