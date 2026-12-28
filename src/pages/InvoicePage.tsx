@@ -184,7 +184,7 @@ export function InvoicePage() {
       />
 
       <div className="workspace">
-        <div className="form-stack no-print" key={formKey} {...formStart}>
+        <div className="form-stack no-print ym-hide-content" key={formKey} {...formStart}>
           <Step n={1} title="Кому выставляете счёт" done={Boolean(data.buyer.name.trim())}>
             <ClientFields
               client={data.buyer}
@@ -251,7 +251,7 @@ export function InvoicePage() {
           </DocMeta>
         </div>
 
-        <aside className="preview-sticky">
+        <aside className="preview-sticky ym-hide-content">
           <div className="summary-card no-print">
             <div className="summary-top">
               <div>

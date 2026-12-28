@@ -11,10 +11,10 @@
  */
 
 /**
- * Номер счётчика Яндекс Метрики. Пока null — цели в Метрику не отправляются.
- * Чтобы включить: вписать сюда номер счётчика и добавить тег Метрики в index.html.
+ * Номер счётчика Яндекс Метрики (тег подключён в index.html).
+ * null — цели в Метрику не отправляются.
  */
-export const METRIKA_ID: number | null = null
+export const METRIKA_ID: number | null = 116122178
 
 export type DocType = 'schet' | 'akt' | 'dogovor' | 'raspiska'
 

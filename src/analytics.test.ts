@@ -27,8 +27,8 @@ afterEach(() => {
 })
 
 describe('analytics track', () => {
-  it('METRIKA_ID пока не задан', () => {
-    expect(METRIKA_ID).toBeNull()
+  it('METRIKA_ID — счётчик ДокСам', () => {
+    expect(METRIKA_ID).toBe(116122178)
   })
 
   it('не падает без window', () => {
@@ -94,11 +94,19 @@ describe('analytics track', () => {
     expect(calls.map((c) => c.path)).toEqual(['reset-raspiska', 'pdf-download-raspiska'])
   })
 
-  it('не вызывает ym, пока METRIKA_ID = null', () => {
+  it('отправляет цель reachGoal в Метрику', () => {
     const ym = vi.fn()
     setWindow({ ym, goatcounter: { count: () => {} } })
-    track('npd-calc-use')
-    expect(ym).not.toHaveBeenCalled()
+    track('pdf-download-schet')
+    expect(ym).toHaveBeenCalledWith(116122178, 'reachGoal', 'pdf-download-schet')
+  })
+
+  it('не падает, если ym бросает исключение', () => {
+    const ym = vi.fn(() => {
+      throw new Error('ym failed')
+    })
+    setWindow({ ym, goatcounter: { count: () => {} } })
+    expect(() => track('print-akt')).not.toThrow()
   })
 
   it('игнорирует пустое имя', () => {

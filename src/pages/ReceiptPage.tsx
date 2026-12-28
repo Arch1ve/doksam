@@ -100,7 +100,7 @@ export function ReceiptPage() {
       />
 
       <div className="workspace">
-        <div className="form-stack no-print" key={formKey} {...formStart}>
+        <div className="form-stack no-print ym-hide-content" key={formKey} {...formStart}>
           <Step n={1} title="От кого получили деньги" done={Boolean(data.payerName.trim())}>
             <div className="form-grid">
               <Field label="ФИО плательщика" span2>
@@ -147,7 +147,7 @@ export function ReceiptPage() {
           </DocMeta>
         </div>
 
-        <aside className="preview-sticky">
+        <aside className="preview-sticky ym-hide-content">
           <div className="summary-card no-print">
             <div className="summary-top">
               <div>
