@@ -5,8 +5,8 @@ import { renderRoute } from './entry-server'
 describe('SEO route manifest & Schema.org JSON-LD', () => {
   const allPages = getAllSeoPages()
 
-  it('has 14 unique routes with trailing slashes and unique title/description', () => {
-    expect(allPages).toHaveLength(14)
+  it('has 15 unique routes with trailing slashes and unique title/description', () => {
+    expect(allPages).toHaveLength(15)
     const paths = new Set<string>()
     const titles = new Set<string>()
     const descriptions = new Set<string>()
@@ -88,7 +88,7 @@ describe('Оптимизация под нейросети (answer engines)', ()
   it('добавляет dateModified во все JSON-LD узлы страницы', () => {
     for (const page of getAllSeoPages()) {
       for (const schema of buildJsonLd(page)) {
-        expect(schema.dateModified, page.path + ' ' + String(schema['@type'])).toBe('2026-12-27')
+        expect(schema.dateModified, page.path + ' ' + String(schema['@type'])).toBe(page.lastmod ?? '2026-12-27')
       }
     }
   })

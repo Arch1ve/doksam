@@ -12,6 +12,7 @@ const guidesByTool: Record<string, Array<{ to: string; label: string }>> = {
     { to: '/obrazec-scheta-samozanyatogo/', label: 'Образец счёта 2026' },
     { to: '/kak-vystavit-schet-ooo/', label: 'Как выставить счёт ООО' },
     { to: '/qr-kod-dlya-oplaty-gost/', label: 'QR-код ГОСТ ST00012' },
+    { to: '/schet-oferta-samozanyatogo/', label: 'Счёт-оферта без договора' },
   ],
   '/akt/': [
     { to: '/obrazec-akta-samozanyatogo/', label: 'Образец акта самозанятого' },
