@@ -18,7 +18,7 @@ describe('invoice PDF payment methods and blanks', () => {
   beforeAll(() => {
     vi.stubGlobal('fetch', async (url: string | URL) => {
       const target = String(url)
-      const file = target.includes('Bold') ? 'PTSans-Bold.ttf' : 'PTSans-Regular.ttf'
+      const file = target.includes('Bold') ? 'DokSamSans-Bold.ttf' : 'DokSamSans-Regular.ttf'
       const buf = readFileSync(resolve(fontsDir, file))
       return {
         ok: true,

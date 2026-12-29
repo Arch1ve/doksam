@@ -13,7 +13,7 @@ import { usePageSeo } from '../hooks/usePageSeo'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney, itemsTotal } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
-import { actForInvoice, hasInvoiceContent, isProfileReady, paymentSummaryLine, resolvePaymentMethod, withSavedProfile } from '../lib/profile'
+import { actForInvoice, hasInvoiceContent, isProfileReady, nonBreakingPhone, paymentSummaryLine, resolvePaymentMethod, withSavedProfile } from '../lib/profile'
 import { buildSt00012Payload, canBuildPaymentQr } from '../lib/qr'
 import { sampleInvoice } from '../lib/sample'
 import { statusLabel } from '../lib/status'
@@ -231,7 +231,17 @@ export function InvoicePage() {
                     </div>
                   ) : null
                 ) : (
-                  <div className="preview-muted">{paymentSummaryLine(data.seller)}</div>
+                  <div className="preview-muted">
+                    {resolvePaymentMethod(data.seller) === 'phone' && data.seller.phone.trim() ? (
+                      <>
+                        {'Оплата переводом по номеру телефона (СБП): '}
+                        <span className="preview-phone">{nonBreakingPhone(data.seller.phone)}</span>
+                        {data.seller.bankName.trim() ? ', ' + data.seller.bankName.trim() : ''}
+                      </>
+                    ) : (
+                      paymentSummaryLine(data.seller)
+                    )}
+                  </div>
                 )}
               </div>
               <div className="preview-block">

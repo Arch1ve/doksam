@@ -16,11 +16,16 @@ export function resolvePaymentMethod(seller: Partial<SellerProfile>): PaymentMet
   return 'phone'
 }
 
+// Keep the whole phone number on one line in both the preview and the PDF.
+export function nonBreakingPhone(phone: string): string {
+  return phone.trim().replace(/\s+/g, '\u00a0')
+}
+
 export function paymentSummaryLine(seller: SellerProfile): string | null {
   const method = resolvePaymentMethod(seller)
   if (method === 'cash') return 'Оплата наличными'
   if (method === 'phone') {
-    const details = [seller.phone.trim(), seller.bankName.trim()].filter(Boolean).join(', ')
+    const details = [nonBreakingPhone(seller.phone), seller.bankName.trim()].filter(Boolean).join(', ')
     return details
       ? `Оплата переводом по номеру телефона (СБП): ${details}`
       : 'Оплата переводом по номеру телефона (СБП)'

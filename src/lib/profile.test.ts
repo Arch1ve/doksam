@@ -47,9 +47,9 @@ describe('saved profile', () => {
 
   it('formats payment summary line for phone and cash', () => {
     expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'phone', phone: '+7 900 111-22-33', bankName: 'Т-Банк' }))
-      .toBe('Оплата переводом по номеру телефона (СБП): +7 900 111-22-33, Т-Банк')
+      .toBe('Оплата переводом по номеру телефона (СБП): +7\u00a0900\u00a0111-22-33, Т-Банк')
     expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'phone', phone: '+7 900 111-22-33', bankName: '' }))
-      .toBe('Оплата переводом по номеру телефона (СБП): +7 900 111-22-33')
+      .toBe('Оплата переводом по номеру телефона (СБП): +7\u00a0900\u00a0111-22-33')
     expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'cash' })).toBe('Оплата наличными')
     expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'bank' })).toBeNull()
   })

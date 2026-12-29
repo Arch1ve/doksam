@@ -27,11 +27,11 @@ let fontCache: { regular: ArrayBuffer; bold: ArrayBuffer } | null = null
 async function loadFontBytes(): Promise<{ regular: ArrayBuffer; bold: ArrayBuffer }> {
   if (fontCache) return fontCache
   const [regular, bold] = await Promise.all([
-    fetch(`${import.meta.env.BASE_URL}fonts/PTSans-Regular.ttf`).then((response) => {
+    fetch(`${import.meta.env.BASE_URL}fonts/DokSamSans-Regular.ttf`).then((response) => {
       if (!response.ok) throw new Error('Не удалось загрузить шрифт PT Sans Regular')
       return response.arrayBuffer()
     }),
-    fetch(`${import.meta.env.BASE_URL}fonts/PTSans-Bold.ttf`).then((response) => {
+    fetch(`${import.meta.env.BASE_URL}fonts/DokSamSans-Bold.ttf`).then((response) => {
       if (!response.ok) throw new Error('Не удалось загрузить шрифт PT Sans Bold')
       return response.arrayBuffer()
     }),
@@ -57,7 +57,7 @@ export function wrapText(text: string, font: PDFFont, size: number, maxWidth: nu
   const paragraphs = (text || '').split('\n')
   const lines: string[] = []
   for (const paragraph of paragraphs) {
-    const words = paragraph.split(/\s+/).filter(Boolean)
+    const words = paragraph.split(/[^\S\u00a0\u202f]+/).filter(Boolean)
     if (words.length === 0) {
       lines.push('')
       continue

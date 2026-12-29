@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'PT Sans';
-  src: url('/fonts/PTSans-Regular.ttf') format('truetype');
+  src: url('/fonts/DokSamSans-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: 'PT Sans';
-  src: url('/fonts/PTSans-Bold.ttf') format('truetype');
+  src: url('/fonts/DokSamSans-Bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -1138,6 +1138,12 @@ h3 {
   color: var(--muted);
   margin-top: 2px;
   word-break: break-word;
+}
+
+.preview-phone {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
 }
 
 .preview-table {

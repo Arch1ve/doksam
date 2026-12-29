@@ -4,7 +4,7 @@ import { formatDateRu } from '../dates'
 import { formatMoney, itemsTotal, lineTotal } from '../money'
 import { rublesInWords } from '../words'
 import { statusLabel } from '../status'
-import { paymentSummaryLine, resolvePaymentMethod } from '../profile'
+import { nonBreakingPhone, paymentSummaryLine, resolvePaymentMethod } from '../profile'
 import { buildSt00012Payload, canBuildPaymentQr } from '../qr'
 import {
   A4,
@@ -29,7 +29,7 @@ function sellerLines(data: InvoiceData['seller']): string[] {
     statusLabel(data.status),
     data.inn ? `ИНН ${data.inn}` : '',
     data.address,
-    [data.phone, data.email].filter(Boolean).join(' · '),
+    [nonBreakingPhone(data.phone || ''), data.email].filter(Boolean).join(' · '),
   ].filter(Boolean)
 }
 
