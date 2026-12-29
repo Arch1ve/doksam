@@ -147,4 +147,14 @@ export const guideAnswers: Record<string, AnswerBlock> = {
     answer:
       'Платёжный QR-код по ГОСТ Р 56042-2014 — текстовая строка, которая начинается с ST00012 и содержит банковские реквизиты получателя через разделитель «|». Обязательные поля — Name, PersonalAcc, BankName, BIC и CorrespAcc, а сумма Sum указывается в копейках.',
   },
+  'kak-annulirovat-chek-samozanyatogo': {
+    answer:
+      'Чтобы аннулировать чек, откройте его в «Мой налог», нажмите «Аннулировать» и укажите причину: «Чек сформирован ошибочно» или «Возврат средств». При исправлении ошибки сформируйте новый чек и передайте его заказчику.',
+    sources: [
+      { label: 'ФНС: как самозанятому аннулировать чек', href: 'https://www.nalog.gov.ru/rn31/news/activities_fts/16628933/' },
+      { label: 'ФНС: порядок корректировки сведений (npd.nalog.ru)', href: 'https://npd.nalog.ru/html/sites/www.npd.nalog.ru/HowToUseApp.pdf' },
+      { label: 'Статья 8 закона № 422-ФЗ', href: 'https://www.consultant.ru/document/cons_doc_LAW_311977/c2d36c561e1cb3865295658c7014e0a0d10371cc/' },
+      { label: 'Статья 14 закона № 422-ФЗ', href: 'https://base.garant.ru/72113648/888134b28b1397ffae87a0ab1e117954/' },
+    ],
+  },
 }

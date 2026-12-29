@@ -38,6 +38,7 @@ const guidesByTool: Record<string, Array<{ to: string; label: string }>> = {
   ],
   '/kalkulyator-npd/': [
     { to: '/limit-dohoda-samozanyatogo/', label: 'Лимит 2,4 млн ₽ и вычет' },
+    { to: '/kak-annulirovat-chek-samozanyatogo/', label: 'Как аннулировать чек' },
     { to: '/kak-vystavit-schet-ooo/', label: 'Как выставить счёт ООО' },
   ],
 }

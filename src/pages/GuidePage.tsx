@@ -2,7 +2,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Breadcrumbs } from '../components/Breadcrumbs'
 import { Faq } from '../components/Faq'
 import { AnswerFacts } from '../components/AnswerBlock'
-import { guideAnswers } from '../content/answers'
+import { formatUpdatedRu, guideAnswers } from '../content/answers'
 import { guideBySlug, guides } from '../content/guides'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { guideSeo } from '../seo'
@@ -106,7 +106,7 @@ function GuideView({ guide }: { guide: NonNullable<ReturnType<typeof guideBySlug
 
           <AnswerFacts block={guideAnswers[guide.slug]} />
           <p className="muted-note">
-            Материал обновлён 27.12.2026. Носит справочный характер и не является юридической или налоговой
+            Материал обновлён {formatUpdatedRu(guide.updatedAt)}. Носит справочный характер и не является юридической или налоговой
             консультацией.
           </p>
         </div>
