@@ -67,6 +67,24 @@ export function InvoicePage() {
   const [mode, setMode] = useState<Mode>('invoice')
   const [done, setDone] = useState<Mode | null>(null)
   const [qrUrl, setQrUrl] = useState('')
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const openPreview = () => {
+    setPreviewOpen(true)
+    track('preview-open-schet')
+  }
+  useEffect(() => {
+    if (!previewOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [previewOpen])
   const downloadWarnings = invoiceDownloadWarnings(data)
   const downloadConfirm = useDownloadConfirm(downloadWarnings, () => track('validation-error-schet'))
   const formStart = useFormStart('schet')
@@ -170,118 +188,7 @@ export function InvoicePage() {
 
   const seller = data.seller
 
-  return (
-    <div className="has-mobile-bar mvp-generator">
-      <ToolHeader
-        doc="schet"
-        title="Счёт на оплату"
-        lead="Заполните три шага и скачайте PDF."
-        onSample={() => replaceForm(sampleInvoice(data.number), true)}
-        isSample={isSample}
-        onRestore={() => beforeSample && replaceForm(beforeSample, false)}
-        onReset={() => replaceForm(blankInvoice(), false)}
-        canReset={hasInvoiceContent(data)}
-      />
-
-      <div className="workspace">
-        <div className="form-stack no-print ym-hide-content" key={formKey} {...formStart}>
-          <Step n={1} title="Кому выставляете счёт" done={Boolean(data.buyer.name.trim())}>
-            <ClientFields
-              client={data.buyer}
-              onChange={(buyer) => setData((current) => ({ ...current, buyer }))}
-              clients={clients}
-              onRemove={(id) => {
-                remove(id)
-                setData((current) => ({ ...current, buyer: { ...current.buyer, id: '' } }))
-              }}
-            />
-          </Step>
-
-          <Step n={2} title="Услуга и сумма" done={total > 0 && data.items.some((item) => item.name.trim())}>
-            <LineItemsEditor items={data.items} onChange={(items) => setData({ ...data, items })} />
-          </Step>
-
-          <MyDetails
-            n={3}
-            seller={seller}
-            onChange={patchSeller}
-            initiallyCollapsed={isProfileReady(seller, true)}
-            withBank
-            bank={
-              <div className="mvp-bank">
-                <h3>Куда перевести оплату</h3>
-                <div className="form-grid">
-                  <Field label="Банк" span2>
-                    <TextInput value={seller.bankName} onChange={(e) => patchSeller({ bankName: e.target.value })} placeholder="Наименование банка" />
-                  </Field>
-                  <Field label="БИК" hint={bikHint(seller.bik)}>
-                    <TextInput value={seller.bik} onChange={(e) => patchSeller({ bik: e.target.value })} placeholder="9 цифр" inputMode="numeric" />
-                  </Field>
-                  <Field label="Номер счёта" hint={accountHint(seller.account, 'Расчётный счёт', seller.bik)}>
-                    <TextInput value={seller.account} onChange={(e) => patchSeller({ account: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
-                  </Field>
-                  <Field label="Корр. счёт банка" span2 hint={corrAccountHint(seller.corrAccount, seller.bik)}>
-                    <TextInput value={seller.corrAccount} onChange={(e) => patchSeller({ corrAccount: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
-                  </Field>
-                </div>
-              </div>
-            }
-            extraHasError={Boolean(phoneHint(seller.phone) || emailHint(seller.email))}
-            extra={
-              <>
-                <Field label="Телефон" hint={phoneHint(seller.phone)}>
-                  <TextInput value={seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} placeholder="+7 (000) 000-00-00" inputMode="tel" />
-                </Field>
-                <Field label="Эл. почта" hint={emailHint(seller.email)}>
-                  <TextInput value={seller.email} onChange={(e) => patchSeller({ email: e.target.value })} placeholder="name@example.com" inputMode="email" />
-                </Field>
-              </>
-            }
-          />
-
-          <DocMeta
-            number={data.number}
-            date={data.date}
-            onNumber={(number) => setData({ ...data, number })}
-            onDate={(date) => setData({ ...data, date })}
-          >
-            <Field label="Примечание к счёту" span2>
-              <TextArea rows={2} value={data.notes} onChange={(e) => setData({ ...data, notes: e.target.value })} placeholder="Условия оплаты или комментарий к счёту" />
-            </Field>
-          </DocMeta>
-        </div>
-
-        <aside className="preview-sticky ym-hide-content">
-          <div className="summary-card no-print">
-            <div className="summary-top">
-              <div>
-                <div className="summary-label">Сумма в счёте</div>
-                <div className="summary-amount num">{formatMoney(total)} ₽</div>
-              </div>
-              <span className={qrReady ? 'status-pill status-pill-ok' : 'status-pill status-pill-muted'}>
-                {qrReady ? 'QR для оплаты готов' : 'QR появится после реквизитов'}
-              </span>
-            </div>
-            {downloadConfirm.show ? (
-              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />
-            ) : null}
-            <button type="button" className="btn btn-full mvp-download" onClick={() => request('invoice')} disabled={busy}>
-              <DownloadLabel busy={busy} />
-            </button>
-
-            <div className={done ? 'mvp-bundle done' : 'mvp-bundle'} data-bundle="true" aria-live="polite">
-              <strong>{done === 'invoice' ? 'Счёт скачан. Нужен акт?' : done === 'bundle' ? 'Счёт и акт скачаны' : 'Нужен ещё и акт?'}</strong>
-              <p>Акт заполнится теми же данными: заказчик, услуги и сумма.</p>
-              <div className="mvp-bundle-actions">
-                {actLink('btn-secondary', 'Создать акт', true)}
-                <button type="button" className="btn-ghost" onClick={() => request('bundle')} disabled={busy}>
-                  Скачать счёт и акт
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <PreviewToggle doc="schet">
+  const invoiceSheet = (
           <section className="preview-sheet" aria-label="Предпросмотр счёта">
             <div className="preview-sheet-head">
               <div>
@@ -367,6 +274,120 @@ export function InvoicePage() {
               )}
             </div>
           </section>
+  )
+
+  return (
+    <div className="has-mobile-bar mvp-generator">
+      <ToolHeader
+        doc="schet"
+        title="Счёт на оплату"
+        lead="Заполните три шага и скачайте PDF."
+        onSample={() => replaceForm(sampleInvoice(data.number), true)}
+        isSample={isSample}
+        onRestore={() => beforeSample && replaceForm(beforeSample, false)}
+        onReset={() => replaceForm(blankInvoice(), false)}
+        canReset={hasInvoiceContent(data)}
+      />
+
+      <div className="workspace">
+        <div className="form-stack no-print ym-hide-content" key={formKey} {...formStart}>
+          <Step n={1} title="Кому выставляете счёт" done={Boolean(data.buyer.name.trim())}>
+            <ClientFields
+              client={data.buyer}
+              onChange={(buyer) => setData((current) => ({ ...current, buyer }))}
+              clients={clients}
+              onRemove={(id) => {
+                remove(id)
+                setData((current) => ({ ...current, buyer: { ...current.buyer, id: '' } }))
+              }}
+            />
+          </Step>
+
+          <Step n={2} title="Услуга и сумма" done={total > 0 && data.items.some((item) => item.name.trim())}>
+            <LineItemsEditor items={data.items} onChange={(items) => setData({ ...data, items })} />
+          </Step>
+
+          <MyDetails
+            n={3}
+            seller={seller}
+            onChange={patchSeller}
+            initiallyCollapsed={isProfileReady(seller, true)}
+            withBank
+            bank={
+              <div className="mvp-bank">
+                <h3>Куда перевести оплату</h3>
+                <div className="form-grid">
+                  <Field label="Банк" span2>
+                    <TextInput value={seller.bankName} onChange={(e) => patchSeller({ bankName: e.target.value })} placeholder="Наименование банка" />
+                  </Field>
+                  <Field label="БИК" hint={bikHint(seller.bik)}>
+                    <TextInput value={seller.bik} onChange={(e) => patchSeller({ bik: e.target.value })} placeholder="9 цифр" inputMode="numeric" />
+                  </Field>
+                  <Field label="Номер счёта" hint={accountHint(seller.account, 'Расчётный счёт', seller.bik)}>
+                    <TextInput value={seller.account} onChange={(e) => patchSeller({ account: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
+                  </Field>
+                  <Field label="Корр. счёт банка" span2 hint={corrAccountHint(seller.corrAccount, seller.bik)}>
+                    <TextInput value={seller.corrAccount} onChange={(e) => patchSeller({ corrAccount: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
+                  </Field>
+                </div>
+              </div>
+            }
+            extraHasError={Boolean(phoneHint(seller.phone) || emailHint(seller.email))}
+            extra={
+              <>
+                <Field label="Телефон" hint={phoneHint(seller.phone)}>
+                  <TextInput value={seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} placeholder="+7 (000) 000-00-00" inputMode="tel" />
+                </Field>
+                <Field label="Эл. почта" hint={emailHint(seller.email)}>
+                  <TextInput value={seller.email} onChange={(e) => patchSeller({ email: e.target.value })} placeholder="name@example.com" inputMode="email" />
+                </Field>
+              </>
+            }
+          />
+
+          <DocMeta
+            number={data.number}
+            date={data.date}
+            onNumber={(number) => setData({ ...data, number })}
+            onDate={(date) => setData({ ...data, date })}
+          >
+            <Field label="Примечание к счёту" span2>
+              <TextArea rows={2} value={data.notes} onChange={(e) => setData({ ...data, notes: e.target.value })} placeholder="Условия оплаты или комментарий к счёту" />
+            </Field>
+          </DocMeta>
+        </div>
+
+        <aside className="preview-sticky ym-hide-content">
+          <div className="summary-card no-print">
+            <div className="summary-top">
+              <button type="button" className="btn-secondary" onClick={openPreview}>
+                Предпросмотр
+              </button>
+              <span className={qrReady ? 'status-pill status-pill-ok' : 'status-pill status-pill-muted'}>
+                {qrReady ? 'QR для оплаты готов' : 'QR появится после реквизитов'}
+              </span>
+            </div>
+            {downloadConfirm.show ? (
+              <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />
+            ) : null}
+            <button type="button" className="btn btn-full mvp-download" onClick={() => request('invoice')} disabled={busy}>
+              <DownloadLabel busy={busy} />
+            </button>
+
+            <div className={done ? 'mvp-bundle done' : 'mvp-bundle'} data-bundle="true" aria-live="polite">
+              <strong>{done === 'invoice' ? 'Счёт скачан. Нужен акт?' : done === 'bundle' ? 'Счёт и акт скачаны' : 'Нужен ещё и акт?'}</strong>
+              <p>Акт заполнится теми же данными: заказчик, услуги и сумма.</p>
+              <div className="mvp-bundle-actions">
+                {actLink('btn-secondary', 'Создать акт', true)}
+                <button type="button" className="btn-ghost" onClick={() => request('bundle')} disabled={busy}>
+                  Скачать счёт и акт
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <PreviewToggle doc="schet">
+            {invoiceSheet}
           </PreviewToggle>
         </aside>
       </div>
@@ -386,7 +407,8 @@ export function InvoicePage() {
           <p>
             QR-код собирается по ГОСТ Р 56042-2014 (ST00012). Банковское приложение читает имя получателя, счёт,
             БИК и сумму в копейках. Если какого-то обязательного поля нет, код не строится — лучше проверить
-            реквизиты, чем отдать заказчику неполный платёж.
+            реквизиты, чем отдать заказчику неполный платёж. Если нужен только QR-код без счёта, откройте{' '}
+            <Link to="/qr-kod-po-rekvizitam/">генератор QR-кода по реквизитам</Link>.
           </p>
         </div>
       </details>
@@ -406,11 +428,50 @@ export function InvoicePage() {
           </button>
         </div>
       ) : null}
-      <div className="mobile-action-bar no-print">
-        <div>
-          <div className="mobile-bar-label">Сумма в счёте:</div>
-          <div className="mobile-bar-total num">{formatMoney(total)} ₽</div>
+      {previewOpen ? (
+        <div
+          className="preview-modal-backdrop no-print ym-hide-content"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Предпросмотр счёта"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewOpen(false)
+          }}
+        >
+          <div className="preview-modal">
+            <div className="preview-modal-head">
+              <strong>Предпросмотр счёта</strong>
+              <button
+                type="button"
+                className="preview-modal-close"
+                aria-label="Закрыть предпросмотр"
+                onClick={() => setPreviewOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="preview-modal-body">
+              {invoiceSheet}
+              {downloadConfirm.show ? (
+                <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />
+              ) : null}
+            </div>
+            <div className="preview-modal-foot">
+              <button type="button" className="btn-ghost" onClick={() => setPreviewOpen(false)}>
+                Закрыть
+              </button>
+              <button type="button" className="btn" onClick={() => request('invoice')} disabled={busy}>
+                <DownloadLabel busy={busy} />
+              </button>
+            </div>
+          </div>
         </div>
+      ) : null}
+
+      <div className="mobile-action-bar no-print">
+        <button type="button" className="btn-secondary" onClick={openPreview}>
+          Предпросмотр
+        </button>
         <button type="button" className="btn" onClick={() => request('invoice')} disabled={busy}>
           <DownloadLabel busy={busy} short />
         </button>

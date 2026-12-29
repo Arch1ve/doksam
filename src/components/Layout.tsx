@@ -10,6 +10,7 @@ const docItems = [
 ]
 
 const usefulItems = [
+  { to: '/qr-kod-po-rekvizitam/', label: 'QR-код' },
   { to: '/kalkulyator-npd/', label: 'Калькулятор НПД' },
   { to: '/spravochnik/', label: 'Справочник' },
 ]

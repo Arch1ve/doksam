@@ -6,6 +6,7 @@ import {
   dateRangeHint,
   emailHint,
   innHint,
+  kppHint,
   isValidAccount,
   isValidBik,
   isValidCorrAccount,
@@ -138,5 +139,11 @@ describe('sample documents have no validation warnings', () => {
       items: [emptyItem()],
     }
     expect(invoiceDownloadWarnings(empty)).toEqual(['имя исполнителя', 'имя заказчика', 'сумма счёта'])
+  })
+
+  it('validates optional 9-digit KPP', () => {
+    expect(kppHint('')).toBeNull()
+    expect(kppHint('770701001')).toBeNull()
+    expect(kppHint('12345')).toContain('9 цифр')
   })
 })

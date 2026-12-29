@@ -15,12 +15,14 @@ const toolSlug: Record<string, string> = {
   '/dogovor/': 'dogovor',
   '/raspiska/': 'raspiska',
   '/kalkulyator-npd/': 'npd',
+  '/qr-kod-po-rekvizitam/': 'qr',
 }
 
 const guidesByTool: Record<string, Array<{ to: string; label: string }>> = {
   '/schet/': [
     { to: '/obrazec-scheta-samozanyatogo/', label: 'Образец счёта 2026' },
     { to: '/kak-vystavit-schet-ooo/', label: 'Как выставить счёт ООО' },
+    { to: '/qr-kod-po-rekvizitam/', label: 'Генератор QR-кода' },
     { to: '/qr-kod-dlya-oplaty-gost/', label: 'QR-код ГОСТ ST00012' },
     { to: '/schet-oferta-samozanyatogo/', label: 'Счёт-оферта без договора' },
   ],
@@ -36,6 +38,10 @@ const guidesByTool: Record<string, Array<{ to: string; label: string }>> = {
     { to: '/obrazec-dogovora-samozanyatogo/', label: 'Образец договора ГПХ' },
     { to: '/limit-dohoda-samozanyatogo/', label: 'Налоги 4%/6% и лимит' },
   ],
+  '/qr-kod-po-rekvizitam/': [
+    { to: '/qr-kod-dlya-oplaty-gost/', label: 'Формат QR ГОСТ ST00012' },
+    { to: '/obrazec-scheta-samozanyatogo/', label: 'Образец счёта 2026' },
+  ],
   '/kalkulyator-npd/': [
     { to: '/limit-dohoda-samozanyatogo/', label: 'Лимит 2,4 млн ₽ и вычет' },
     { to: '/kak-annulirovat-chek-samozanyatogo/', label: 'Как аннулировать чек' },
@@ -50,7 +56,7 @@ export function Related({ current }: { current: string }) {
   return (
     <section className="related-wrap no-print" aria-label="Другие инструменты и образцы">
       <div className="related-group">
-        <span className="related-label">{normalized === '/kalkulyator-npd/' ? 'Документы' : 'Другие документы'}</span>
+        <span className="related-label">{normalized === '/kalkulyator-npd/' || normalized === '/qr-kod-po-rekvizitam/' ? 'Документы' : 'Другие документы'}</span>
         <nav className="related" aria-label="Другие генераторы">
           {toolItems
             .filter((item) => item.to !== normalized)

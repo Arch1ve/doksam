@@ -131,3 +131,12 @@ export function dateRangeHint(startDate: string, endDate: string): string | null
   }
   return null
 }
+
+export function kppHint(value: string): string | null {
+  const kpp = digitsOnly(value)
+  if (!kpp) return null
+  if (kpp.length !== 9) {
+    return 'КПП организации содержит ровно 9 цифр.'
+  }
+  return null
+}

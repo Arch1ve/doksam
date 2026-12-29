@@ -97,6 +97,7 @@ export function HomePage() {
         </ul>
         <div className="mvp-useful">
           <span className="mvp-useful-label">Полезное:</span>
+          <Link to="/qr-kod-po-rekvizitam/">QR-код по реквизитам</Link>
           <Link to="/kalkulyator-npd/">Калькулятор налога НПД</Link>
           <Link to="/spravochnik/">Справочник</Link>
         </div>

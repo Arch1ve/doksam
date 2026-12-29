@@ -31,9 +31,8 @@ describe('simplified MVP', () => {
     expect(invoice).toContain('href="/kalkulyator-npd/"')
   })
 
-  it('labels the mobile bar as the document amount', () => {
+  it('labels the mobile bar as the document amount (and preview button on invoice)', () => {
     const labels: Record<string, string> = {
-      '/schet/': 'Сумма в счёте:',
       '/akt/': 'Сумма по акту:',
       '/dogovor/': 'Сумма по договору:',
       '/raspiska/': 'Сумма в расписке:',
@@ -41,6 +40,25 @@ describe('simplified MVP', () => {
     for (const [path, label] of Object.entries(labels)) {
       expect(renderRoute(path)).toContain(`class="mobile-bar-label">${label}<`)
     }
+    const invoice = renderRoute('/schet/')
+    expect(invoice).not.toContain('class="mobile-bar-label">Сумма в счёте:<')
+    expect(invoice).not.toContain('class="summary-label">Сумма в счёте<')
+    expect(invoice).toContain('>Предпросмотр<')
+  })
+
+  it('offers blank PDF download on all four document generators', () => {
+    for (const path of ['/schet/', '/akt/', '/dogovor/', '/raspiska/']) {
+      expect(renderRoute(path)).toContain('Скачать пустой бланк PDF')
+    }
+  })
+
+  it('renders the standalone QR generator and links to it from invoice and guide', () => {
+    const qrHtml = renderRoute('/qr-kod-po-rekvizitam/')
+    expect(qrHtml).toContain('QR-код для оплаты по реквизитам')
+    expect(qrHtml).toContain('href="/qr-kod-dlya-oplaty-gost/"')
+    expect(qrHtml).toContain('href="/schet/"')
+    expect(renderRoute('/schet/')).toContain('href="/qr-kod-po-rekvizitam/"')
+    expect(renderRoute('/qr-kod-dlya-oplaty-gost/')).toContain('href="/qr-kod-po-rekvizitam/"')
   })
 
   it('offers the invoice + act bundle on the invoice page', () => {

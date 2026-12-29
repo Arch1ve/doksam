@@ -543,9 +543,13 @@ export const guides: Guide[] = [
     "updatedAt": "2026-12-27",
     "ctas": [
       {
-        "label": "Сделать счёт с QR-кодом",
-        "to": "/schet/",
+        "label": "Сделать QR-код по реквизитам",
+        "to": "/qr-kod-po-rekvizitam/",
         "primary": true
+      },
+      {
+        "label": "Счёт с QR-кодом",
+        "to": "/schet/"
       },
       {
         "label": "Образец счёта самозанятого",

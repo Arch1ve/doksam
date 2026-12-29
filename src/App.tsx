@@ -9,6 +9,7 @@ import { ContractPage } from './pages/ContractPage'
 import { ReceiptPage } from './pages/ReceiptPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { NpdCalculatorPage } from './pages/NpdCalculatorPage'
+import { QrPage } from './pages/QrPage'
 import { GuidePage } from './pages/GuidePage'
 import { DirectoryPage } from './pages/DirectoryPage'
 import { guides } from './content/guides'
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/akt" element={<ActPage />} />
           <Route path="/dogovor" element={<ContractPage />} />
           <Route path="/raspiska" element={<ReceiptPage />} />
+          <Route path="/qr-kod-po-rekvizitam" element={<QrPage />} />
           <Route path="/kalkulyator-npd" element={<NpdCalculatorPage />} />
           <Route path="/spravochnik" element={<DirectoryPage />} />
           {guides.map((guide) => (

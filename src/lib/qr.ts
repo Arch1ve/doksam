@@ -8,7 +8,8 @@ export interface PaymentQrInput {
   bic: string
   correspAcc: string
   payeeInn: string
-  amount: number
+  kpp?: string
+  amount?: number
   purpose?: string
 }
 
@@ -24,9 +25,18 @@ export function buildSt00012Payload(input: PaymentQrInput): string {
     `BankName=${sanitizeField(input.bankName, 45)}`,
     `BIC=${digitsOnly(input.bic).slice(0, 9)}`,
     `CorrespAcc=${digitsOnly(input.correspAcc).slice(0, 20)}`,
-    `PayeeINN=${digitsOnly(input.payeeInn).slice(0, 12)}`,
-    `Sum=${toKopecks(input.amount)}`,
   ]
+  const inn = digitsOnly(input.payeeInn).slice(0, 12)
+  if (inn) {
+    fields.push(`PayeeINN=${inn}`)
+  }
+  const kpp = digitsOnly(input.kpp ?? '').slice(0, 9)
+  if (kpp) {
+    fields.push(`KPP=${kpp}`)
+  }
+  if (input.amount !== undefined && input.amount > 0) {
+    fields.push(`Sum=${toKopecks(input.amount)}`)
+  }
   if (input.purpose?.trim()) {
     fields.push(`Purpose=${sanitizeField(input.purpose, 210)}`)
   }

@@ -33,4 +33,19 @@ describe('GOST ST00012 QR payload', () => {
     expect(payload).toContain('PersonalAcc=40817810000000000001')
     expect(payload).toContain('Sum=1000')
   })
+
+  it('supports optional KPP and omitting amount when empty', () => {
+    const payload = buildSt00012Payload({
+      name: 'ООО Ромашка',
+      personalAcc: '40702810000000000001',
+      bankName: 'ПАО Сбербанк',
+      bic: '044525225',
+      correspAcc: '30101810400000000225',
+      payeeInn: '7707083893',
+      kpp: '770701001',
+      purpose: 'Оплата услуг',
+    })
+    expect(payload).toContain('PayeeINN=7707083893|KPP=770701001|Purpose=Оплата услуг')
+    expect(payload).not.toContain('Sum=')
+  })
 })

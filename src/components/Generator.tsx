@@ -26,6 +26,17 @@ export function ToolHeader({
   onReset: () => void
   canReset: boolean
 }) {
+  const [blankBusy, setBlankBusy] = useState(false)
+  const downloadBlank = async () => {
+    setBlankBusy(true)
+    try {
+      track(`blank-download-${doc}`)
+      const blanks = await import('../lib/pdf/blanks')
+      await blanks.saveBlankPdf(doc)
+    } finally {
+      setBlankBusy(false)
+    }
+  }
   return (
     <>
       <div className="tool-header mvp-tool-header">
@@ -35,6 +46,14 @@ export function ToolHeader({
         </div>
         {isSample ? null : (
           <div className="mvp-tool-links no-print">
+            <button
+              type="button"
+              className="link-btn"
+              disabled={blankBusy}
+              onClick={downloadBlank}
+            >
+              {blankBusy ? 'Собираю бланк...' : 'Скачать пустой бланк PDF'}
+            </button>
             <button
               type="button"
               className="link-btn"

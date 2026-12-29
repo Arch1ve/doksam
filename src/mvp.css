@@ -462,3 +462,135 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
   }
   .answer-table td:first-child { display: block; text-align: left; font-weight: 700; padding-bottom: 4px; }
 }
+
+/* Модальное окно предпросмотра счёта */
+.preview-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.preview-modal {
+  width: min(820px, 100%);
+  max-height: calc(100dvh - 40px);
+  background: var(--bg);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.preview-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.preview-modal-close {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 8px;
+}
+.preview-modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+.preview-modal-body .preview-sheet {
+  display: block;
+}
+.preview-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 768px) {
+  .preview-modal-backdrop {
+    padding: 0;
+  }
+  .preview-modal {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .preview-modal-body {
+    padding: 12px;
+  }
+  .preview-modal-foot {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .preview-modal-foot .btn {
+    flex: 1;
+  }
+  .mobile-action-bar {
+    gap: 10px;
+  }
+  .mobile-action-bar .btn-secondary {
+    flex: 1;
+    padding: 12px 14px;
+    font-size: 1rem;
+    border-radius: 10px;
+  }
+  .mobile-action-bar .btn {
+    flex: 1;
+  }
+}
+
+/* Генератор QR по реквизитам */
+.qr-sheet {
+  text-align: center;
+}
+.qr-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.qr-result-img {
+  width: 240px;
+  height: 240px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.qr-result-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.96rem;
+}
+.qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.qr-placeholder {
+  color: var(--muted);
+  margin: 24px 0;
+}
+.qr-steps {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
+.qr-steps li + li {
+  margin-top: 6px;
+}
