@@ -3,7 +3,8 @@ import { formatDateRu } from '../lib/dates'
 import { statusShort } from '../lib/status'
 import type { Counterparty, SellerProfile } from '../lib/types'
 import { emptyCounterparty } from '../lib/types'
-import { accountHint, bikHint, corrAccountHint, innHint } from '../lib/validators'
+import { resolvePaymentMethod } from '../lib/profile'
+import { accountHint, bikHint, corrAccountHint, innHint, phoneHint } from '../lib/validators'
 import { Field, SelectInput, TextInput } from './Fields'
 import { track, type DocType } from '../analytics'
 
@@ -215,7 +216,10 @@ export function MyDetails({
   const [ready] = useState(() => {
     if (!initiallyCollapsed || innHint(seller.inn) || extraHasError) return false
     if (!withBank) return true
-    return !bikHint(seller.bik) && !accountHint(seller.account, 'Расчётный счёт', seller.bik) && !corrAccountHint(seller.corrAccount, seller.bik)
+    const method = resolvePaymentMethod(seller)
+    if (method === 'phone') return !phoneHint(seller.phone)
+    if (method === 'cash') return true
+    return !bikHint(seller.bik) && !accountHint(seller.account, 'Счёт', seller.bik) && !corrAccountHint(seller.corrAccount, seller.bik)
   })
   const [collapsed, setCollapsed] = useState(ready)
   const showSummary = collapsed && Boolean(seller.name.trim())
@@ -241,12 +245,22 @@ export function MyDetails({
         <div className="mvp-saved">
           <strong>{seller.name}</strong>
           <span>{[seller.inn && `ИНН ${seller.inn}`, withStatus && statusShort(seller.status)].filter(Boolean).join(' · ')}</span>
-          {withBank && seller.bankName ? (
-            <span>
-              {seller.bankName}
-              {seller.account ? `, счёт ···${seller.account.slice(-4)}` : ''}
-            </span>
-          ) : null}
+          {withBank ? (() => {
+            const method = resolvePaymentMethod(seller)
+            if (method === 'phone' && seller.phone) {
+              return <span>По телефону: {seller.phone}{seller.bankName ? `, ${seller.bankName}` : ''}</span>
+            }
+            if (method === 'cash') return <span>Оплата наличными</span>
+            if (method === 'bank' && seller.bankName) {
+              return (
+                <span>
+                  {seller.bankName}
+                  {seller.account ? `, счёт ···${seller.account.slice(-4)}` : ''}
+                </span>
+              )
+            }
+            return null
+          })() : null}
           <small>{ready ? 'Подставили сохранённые реквизиты' : 'Сохранено на этом устройстве'}</small>
         </div>
       ) : (

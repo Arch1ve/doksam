@@ -13,12 +13,12 @@ import { usePageSeo } from '../hooks/usePageSeo'
 import { formatDateRu, formatDocNumber, todayIso } from '../lib/dates'
 import { formatMoney, itemsTotal } from '../lib/money'
 import { clearPrefillParams, hasPrefill, readPrefill } from '../lib/prefill'
-import { actForInvoice, hasInvoiceContent, isProfileReady, withSavedProfile } from '../lib/profile'
+import { actForInvoice, hasInvoiceContent, isProfileReady, paymentSummaryLine, resolvePaymentMethod, withSavedProfile } from '../lib/profile'
 import { buildSt00012Payload, canBuildPaymentQr } from '../lib/qr'
 import { sampleInvoice } from '../lib/sample'
 import { statusLabel } from '../lib/status'
 import { consumeCounter, loadDraft, loadProfile, peekCounter, saveDraft, saveLastInvoice, saveProfile } from '../lib/storage'
-import type { ActData, InvoiceData, SellerProfile } from '../lib/types'
+import type { ActData, InvoiceData, PaymentMethod, SellerProfile } from '../lib/types'
 import { emptyCounterparty, emptyItem, emptySeller } from '../lib/types'
 import { invoiceDownloadWarnings } from '../lib/documentWarnings'
 import { accountHint, bikHint, corrAccountHint, emailHint, phoneHint } from '../lib/validators'
@@ -99,7 +99,8 @@ export function InvoicePage() {
     amount: total,
     purpose: `Оплата по счёту № ${data.number} от ${formatDateRu(data.date)}`,
   }
-  const qrReady = canBuildPaymentQr(qrInput)
+  const paymentMethod = resolvePaymentMethod(data.seller)
+  const qrReady = paymentMethod === 'bank' && canBuildPaymentQr(qrInput)
 
   useEffect(() => {
     if (isSample) return
@@ -127,6 +128,11 @@ export function InvoicePage() {
     const nextSeller = { ...data.seller, ...patch }
     if (!isSample) saveProfile(nextSeller)
     setData((current) => ({ ...current, seller: { ...current.seller, ...patch } }))
+  }
+  const selectPaymentMethod = (next: PaymentMethod) => {
+    if (next === paymentMethod) return
+    track(`payment-method-${next}`)
+    patchSeller({ paymentMethod: next })
   }
 
   const download = async (kind: Mode) => {
@@ -211,17 +217,22 @@ export function InvoicePage() {
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
-                {data.seller.bankName || data.seller.account ? (
-                  <div className="preview-muted">
-                    {[
-                      data.seller.bankName,
-                      data.seller.bik && `БИК ${data.seller.bik}`,
-                      data.seller.account && `р/с ${data.seller.account}`,
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </div>
-                ) : null}
+                {paymentMethod === 'bank' ? (
+                  data.seller.bankName || data.seller.bik || data.seller.account || data.seller.corrAccount ? (
+                    <div className="preview-muted">
+                      {[
+                        data.seller.bankName,
+                        data.seller.bik && `БИК ${data.seller.bik}`,
+                        data.seller.account && `счёт ${data.seller.account}`,
+                        data.seller.corrAccount && `к/с ${data.seller.corrAccount}`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </div>
+                  ) : null
+                ) : (
+                  <div className="preview-muted">{paymentSummaryLine(data.seller)}</div>
+                )}
               </div>
               <div className="preview-block">
                 <strong>Плательщик</strong>
@@ -263,16 +274,18 @@ export function InvoicePage() {
             </div>
             <p className="preview-words">{rublesInWords(total)}</p>
             {data.notes ? <p className="preview-note">{data.notes}</p> : null}
-            <div className="qr-box">
-              {qrUrl ? (
-                <>
-                  <img src={qrUrl} alt="QR-код для оплаты по ГОСТ ST00012" />
-                  <p>Оплата по ГОСТ ST00012: отсканируйте в банковском приложении</p>
-                </>
-              ) : (
-                <p>QR-код ГОСТ ST00012 появится автоматически после заполнения ФИО, банка, БИК и счёта.</p>
-              )}
-            </div>
+            {paymentMethod === 'bank' ? (
+              <div className="qr-box">
+                {qrUrl ? (
+                  <>
+                    <img src={qrUrl} alt="QR-код для оплаты по ГОСТ ST00012" />
+                    <p>Оплата по ГОСТ ST00012: отсканируйте в банковском приложении</p>
+                  </>
+                ) : (
+                  <p>QR-код ГОСТ ST00012 появится автоматически после заполнения ФИО, банка, БИК и счёта.</p>
+                )}
+              </div>
+            ) : null}
           </section>
   )
 
@@ -315,30 +328,63 @@ export function InvoicePage() {
             withBank
             bank={
               <div className="mvp-bank">
-                <h3>Куда перевести оплату</h3>
-                <div className="form-grid">
-                  <Field label="Банк" span2>
-                    <TextInput value={seller.bankName} onChange={(e) => patchSeller({ bankName: e.target.value })} placeholder="Наименование банка" />
-                  </Field>
-                  <Field label="БИК" hint={bikHint(seller.bik)}>
-                    <TextInput value={seller.bik} onChange={(e) => patchSeller({ bik: e.target.value })} placeholder="9 цифр" inputMode="numeric" />
-                  </Field>
-                  <Field label="Номер счёта" hint={accountHint(seller.account, 'Расчётный счёт', seller.bik)}>
-                    <TextInput value={seller.account} onChange={(e) => patchSeller({ account: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
-                  </Field>
-                  <Field label="Корр. счёт банка" span2 hint={corrAccountHint(seller.corrAccount, seller.bik)}>
-                    <TextInput value={seller.corrAccount} onChange={(e) => patchSeller({ corrAccount: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
-                  </Field>
+                <h3>Как получить оплату</h3>
+                <div className="segmented segmented-3" role="radiogroup" aria-label="Как получить оплату">
+                  {(
+                    [
+                      ['phone', 'По номеру телефона'],
+                      ['bank', 'По реквизитам'],
+                      ['cash', 'Наличными'],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={paymentMethod === value}
+                      className={paymentMethod === value ? 'seg-btn active' : 'seg-btn'}
+                      onClick={() => selectPaymentMethod(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
+                {paymentMethod === 'phone' ? (
+                  <div className="form-grid">
+                    <Field label="Телефон" hint={phoneHint(seller.phone)}>
+                      <TextInput value={seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} placeholder="+7 (900) 000-00-00" inputMode="tel" />
+                    </Field>
+                    <Field label="Банк">
+                      <TextInput value={seller.bankName} onChange={(e) => patchSeller({ bankName: e.target.value })} placeholder="Т-Банк, Сбербанк..." />
+                    </Field>
+                  </div>
+                ) : paymentMethod === 'bank' ? (
+                  <div className="form-grid">
+                    <Field label="Банк" span2>
+                      <TextInput value={seller.bankName} onChange={(e) => patchSeller({ bankName: e.target.value })} placeholder="Наименование банка" />
+                    </Field>
+                    <Field label="БИК" hint={bikHint(seller.bik)}>
+                      <TextInput value={seller.bik} onChange={(e) => patchSeller({ bik: e.target.value })} placeholder="9 цифр" inputMode="numeric" />
+                    </Field>
+                    <Field label="Счёт" hint={accountHint(seller.account, 'Счёт', seller.bik)}>
+                      <TextInput value={seller.account} onChange={(e) => patchSeller({ account: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
+                    </Field>
+                    <Field label="Корр. счёт банка" span2 hint={corrAccountHint(seller.corrAccount, seller.bik)}>
+                      <TextInput value={seller.corrAccount} onChange={(e) => patchSeller({ corrAccount: e.target.value })} placeholder="20 цифр" inputMode="numeric" />
+                    </Field>
+                  </div>
+                ) : null}
               </div>
             }
-            extraHasError={Boolean(phoneHint(seller.phone) || emailHint(seller.email))}
+            extraHasError={Boolean((paymentMethod !== 'phone' && phoneHint(seller.phone)) || emailHint(seller.email))}
             extra={
               <>
-                <Field label="Телефон" hint={phoneHint(seller.phone)}>
-                  <TextInput value={seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} placeholder="+7 (000) 000-00-00" inputMode="tel" />
-                </Field>
-                <Field label="Эл. почта" hint={emailHint(seller.email)}>
+                {paymentMethod !== 'phone' ? (
+                  <Field label="Телефон" hint={phoneHint(seller.phone)}>
+                    <TextInput value={seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} placeholder="+7 (000) 000-00-00" inputMode="tel" />
+                  </Field>
+                ) : null}
+                <Field label="Эл. почта" hint={emailHint(seller.email)} span2={paymentMethod === 'phone'}>
                   <TextInput value={seller.email} onChange={(e) => patchSeller({ email: e.target.value })} placeholder="name@example.com" inputMode="email" />
                 </Field>
               </>
@@ -363,9 +409,11 @@ export function InvoicePage() {
               <button type="button" className="btn-secondary" onClick={openPreview}>
                 Предпросмотр
               </button>
-              <span className={qrReady ? 'status-pill status-pill-ok' : 'status-pill status-pill-muted'}>
-                {qrReady ? 'QR для оплаты готов' : 'QR появится после реквизитов'}
-              </span>
+              {paymentMethod === 'bank' ? (
+                <span className={qrReady ? 'status-pill status-pill-ok' : 'status-pill status-pill-muted'}>
+                  {qrReady ? 'QR для оплаты готов' : 'QR появится после реквизитов'}
+                </span>
+              ) : null}
             </div>
             {downloadConfirm.show ? (
               <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />

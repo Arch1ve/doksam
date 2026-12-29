@@ -116,10 +116,9 @@ export async function buildBlankPdf(doc: DocType): Promise<Uint8Array> {
     ctx.y -= 2
     drawFillLine(ctx, 'ФИО / наименование')
     drawFillLine(ctx, 'ИНН / статус (НПД, ИП)')
-    drawFillLine(ctx, 'Банк')
-    drawFillLine(ctx, 'БИК')
-    drawFillLine(ctx, 'Расчётный счёт')
-    drawFillLine(ctx, 'Корр. счёт')
+    ctx.y -= 2
+    drawText(ctx, 'Способ оплаты (телефон и банк, реквизиты или наличными)', { size: 9, color: muted })
+    drawBlankLines(ctx, 2)
     ctx.y -= 4
     drawRule(ctx)
 
@@ -188,7 +187,7 @@ export async function buildBlankPdf(doc: DocType): Promise<Uint8Array> {
 
     drawText(ctx, '5. Реквизиты и подписи сторон', { size: 11, bold: true })
     ctx.y -= 4
-    drawFillLine(ctx, 'Реквизиты Исполнителя (счёт, банк, БИК)', 215)
+    drawFillLine(ctx, 'Реквизиты / способ оплаты', 215)
     drawFillLine(ctx, 'Реквизиты Заказчика (адрес / контакты)', 215)
     ctx.y -= 10
     drawSignaturePair(ctx, 'Исполнитель', 'Заказчик')

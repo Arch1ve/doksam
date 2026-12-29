@@ -1,5 +1,6 @@
 import type { ActData, ContractData, InvoiceData, ReceiptData } from './types'
 import { itemsTotal } from './money'
+import { resolvePaymentMethod } from './profile'
 
 function missing(label: string, value: string): string | null {
   return value.trim() ? null : label
@@ -10,6 +11,7 @@ export function invoiceDownloadWarnings(data: InvoiceData): string[] {
     missing('имя исполнителя', data.seller.name),
     missing('имя заказчика', data.buyer.name),
     itemsTotal(data.items) === 0 ? 'сумма счёта' : null,
+    resolvePaymentMethod(data.seller) === 'phone' ? missing('телефон для оплаты', data.seller.phone) : null,
   ].filter((item): item is string => Boolean(item))
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { collapseLineItem, lineTotal } from './money'
-import { actForInvoice, actFromInvoice, hasInvoiceContent, isProfileReady, withSavedProfile } from './profile'
+import { actForInvoice, actFromInvoice, hasInvoiceContent, isProfileReady, paymentSummaryLine, resolvePaymentMethod, withSavedProfile } from './profile'
 import { sampleInvoice } from './sample'
 import { emptyCounterparty, emptyItem, emptySeller } from './types'
 
@@ -31,7 +31,27 @@ describe('saved profile', () => {
     expect(isProfileReady(emptySeller())).toBe(false)
     expect(isProfileReady({ ...emptySeller(), name: 'Имя' })).toBe(true)
     expect(isProfileReady({ ...emptySeller(), name: 'Имя' }, true)).toBe(false)
+    expect(isProfileReady({ ...emptySeller(), name: 'Имя', phone: '+7 900 123-45-67', paymentMethod: 'phone' }, true)).toBe(true)
+    expect(isProfileReady({ ...emptySeller(), name: 'Имя', paymentMethod: 'cash' }, true)).toBe(true)
     expect(isProfileReady(profile, true)).toBe(true)
+  })
+
+  it('migrates legacy saved profiles with bank details to bank and defaults others to phone', () => {
+    expect(resolvePaymentMethod({})).toBe('phone')
+    expect(resolvePaymentMethod({ account: '40817810700000000001', bik: '044525225' })).toBe('bank')
+    expect(resolvePaymentMethod({ account: '40817810700000000001', bik: '044525225', paymentMethod: 'phone' })).toBe('phone')
+    expect(resolvePaymentMethod({ paymentMethod: 'cash' })).toBe('cash')
+    const legacyDraft = { ...emptySeller(), name: 'Иван', account: '40817810700000000001', bik: '044525225', paymentMethod: undefined }
+    expect(withSavedProfile(legacyDraft, emptySeller()).paymentMethod).toBe('bank')
+  })
+
+  it('formats payment summary line for phone and cash', () => {
+    expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'phone', phone: '+7 900 111-22-33', bankName: 'Т-Банк' }))
+      .toBe('Оплата переводом по номеру телефона (СБП): +7 900 111-22-33, Т-Банк')
+    expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'phone', phone: '+7 900 111-22-33', bankName: '' }))
+      .toBe('Оплата переводом по номеру телефона (СБП): +7 900 111-22-33')
+    expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'cash' })).toBe('Оплата наличными')
+    expect(paymentSummaryLine({ ...emptySeller(), paymentMethod: 'bank' })).toBeNull()
   })
 })
 

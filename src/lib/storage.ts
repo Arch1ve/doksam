@@ -1,6 +1,7 @@
 import { createId } from './id'
 import type { Counterparty, DocumentCounters, InvoiceData, SellerProfile } from './types'
 import { emptySeller } from './types'
+import { resolvePaymentMethod } from './profile'
 
 const KEYS = {
   profile: 'doksam.profile',
@@ -65,7 +66,8 @@ function writeJson(key: string, value: unknown): void {
 }
 
 export function loadProfile(): SellerProfile {
-  return { ...emptySeller(), ...readJson<Partial<SellerProfile>>(KEYS.profile, {}) }
+  const raw = readJson<Partial<SellerProfile>>(KEYS.profile, {})
+  return { ...emptySeller(), ...raw, paymentMethod: resolvePaymentMethod(raw) }
 }
 
 export function saveProfile(profile: SellerProfile): void {

@@ -44,6 +44,11 @@ describe('simplified MVP', () => {
     expect(invoice).not.toContain('class="mobile-bar-label">Сумма в счёте:<')
     expect(invoice).not.toContain('class="summary-label">Сумма в счёте<')
     expect(invoice).toContain('>Предпросмотр<')
+    expect(invoice).toContain('Как получить оплату')
+    expect(invoice).toContain('По номеру телефона')
+    expect(invoice).toContain('По реквизитам')
+    expect(invoice).toContain('Наличными')
+    expect(invoice).not.toContain('QR появится после реквизитов')
   })
 
   it('offers blank PDF download on all four document generators', () => {

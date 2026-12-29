@@ -1,5 +1,6 @@
 import { createId } from './id'
 export type SellerStatus = 'self_employed' | 'ip' | 'individual'
+export type PaymentMethod = 'phone' | 'bank' | 'cash'
 
 export interface SellerProfile {
   name: string
@@ -12,6 +13,7 @@ export interface SellerProfile {
   address: string
   phone: string
   email: string
+  paymentMethod?: PaymentMethod
 }
 
 export interface Counterparty {
@@ -93,6 +95,7 @@ export const emptySeller = (): SellerProfile => ({
   address: '',
   phone: '',
   email: '',
+  paymentMethod: 'phone',
 })
 
 export const emptyCounterparty = (): Counterparty => ({

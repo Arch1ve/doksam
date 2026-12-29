@@ -4,6 +4,7 @@ import { formatDateRu } from '../dates'
 import { formatMoney, itemsTotal, lineTotal } from '../money'
 import { rublesInWords } from '../words'
 import { statusLabel } from '../status'
+import { paymentSummaryLine, resolvePaymentMethod } from '../profile'
 import { buildSt00012Payload, canBuildPaymentQr } from '../qr'
 import {
   A4,
@@ -108,10 +109,16 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   drawText(ctx, 'Исполнитель / получатель платежа', { size: 9, bold: true, color: muted })
   sellerLines(data.seller).forEach((line) => drawText(ctx, line, { size: 10 }))
   ctx.y -= 4
-  drawKeyValue(ctx, 'Банк', data.seller.bankName)
-  drawKeyValue(ctx, 'БИК', data.seller.bik)
-  drawKeyValue(ctx, 'Расчётный счёт', data.seller.account)
-  drawKeyValue(ctx, 'Корр. счёт', data.seller.corrAccount)
+  const paymentMethod = resolvePaymentMethod(data.seller)
+  if (paymentMethod === 'bank') {
+    if (data.seller.bankName.trim()) drawKeyValue(ctx, 'Банк', data.seller.bankName.trim())
+    if (data.seller.bik.trim()) drawKeyValue(ctx, 'БИК', data.seller.bik.trim())
+    if (data.seller.account.trim()) drawKeyValue(ctx, 'Счёт', data.seller.account.trim())
+    if (data.seller.corrAccount.trim()) drawKeyValue(ctx, 'Корр. счёт', data.seller.corrAccount.trim())
+  } else {
+    const paymentLine = paymentSummaryLine(data.seller)
+    if (paymentLine) drawText(ctx, paymentLine, { size: 10 })
+  }
   ctx.y -= 4
   drawRule(ctx)
 
@@ -145,7 +152,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     amount: total,
     purpose: `Оплата по счёту № ${data.number} от ${formatDateRu(data.date)}`,
   }
-  if (canBuildPaymentQr(qrInput)) {
+  if (paymentMethod === 'bank' && canBuildPaymentQr(qrInput)) {
     const payload = buildSt00012Payload(qrInput)
     const png = await qrPngBytes(payload)
     const image = await pdf.embedPng(png)

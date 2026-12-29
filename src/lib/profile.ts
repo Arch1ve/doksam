@@ -1,18 +1,44 @@
 import { digitsOnly } from './validators'
-import type { ActData, InvoiceData, SellerProfile } from './types'
+import type { ActData, InvoiceData, PaymentMethod, SellerProfile } from './types'
 import { emptySeller } from './types'
 import { formatDateRu } from './dates'
 import { invoiceToAct } from './sample'
 
 const textKeys = ['name', 'inn', 'bankName', 'bik', 'account', 'corrAccount', 'address', 'phone', 'email'] as const
 
+export function resolvePaymentMethod(seller: Partial<SellerProfile>): PaymentMethod {
+  if (seller.paymentMethod === 'phone' || seller.paymentMethod === 'bank' || seller.paymentMethod === 'cash') {
+    return seller.paymentMethod
+  }
+  if (seller.account?.trim() && seller.bik?.trim()) {
+    return 'bank'
+  }
+  return 'phone'
+}
+
+export function paymentSummaryLine(seller: SellerProfile): string | null {
+  const method = resolvePaymentMethod(seller)
+  if (method === 'cash') return 'Оплата наличными'
+  if (method === 'phone') {
+    const details = [seller.phone.trim(), seller.bankName.trim()].filter(Boolean).join(', ')
+    return details
+      ? `Оплата переводом по номеру телефона (СБП): ${details}`
+      : 'Оплата переводом по номеру телефона (СБП)'
+  }
+  return null
+}
+
 /** Подставляет сохранённые «мои реквизиты» в черновик документа. */
 export function withSavedProfile(current: SellerProfile, profile: SellerProfile): SellerProfile {
-  const base = { ...emptySeller(), ...current }
+  const base: SellerProfile = { ...emptySeller(), ...current, paymentMethod: resolvePaymentMethod(current) }
   if (!profile.name.trim()) return base
   const sameOwner = !base.name.trim() || base.name.trim() === profile.name.trim()
   if (!sameOwner) return base
-  const next = { ...base, status: profile.status }
+  const next: SellerProfile = {
+    ...base,
+    status: profile.status,
+    paymentMethod: profile.paymentMethod ?? base.paymentMethod,
+  }
   for (const key of textKeys) {
     if (profile[key]?.trim()) next[key] = profile[key]
   }
@@ -30,7 +56,11 @@ export function hasBankDetails(seller: SellerProfile): boolean {
 
 export function isProfileReady(seller: SellerProfile, needBank = false): boolean {
   if (!seller.name.trim()) return false
-  return needBank ? hasBankDetails(seller) : true
+  if (!needBank) return true
+  const method = resolvePaymentMethod(seller)
+  if (method === 'cash') return true
+  if (method === 'phone') return Boolean(seller.phone.trim())
+  return hasBankDetails(seller)
 }
 
 export function hasInvoiceContent(invoice: InvoiceData | null): invoice is InvoiceData {
@@ -47,7 +77,6 @@ export function actForInvoice(invoice: InvoiceData, existing: ActData | null, ne
   return fresh
 }
 
-/** Акт по счёту: те же стороны и услуги, в примечании — ссылка на счёт. */
 export function actFromInvoice(invoice: InvoiceData, number: string): ActData {
   const act = invoiceToAct(invoice, number)
   return {

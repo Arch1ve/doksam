@@ -138,7 +138,17 @@ describe('sample documents have no validation warnings', () => {
       buyer: emptyCounterparty(),
       items: [emptyItem()],
     }
-    expect(invoiceDownloadWarnings(empty)).toEqual(['имя исполнителя', 'имя заказчика', 'сумма счёта'])
+    expect(invoiceDownloadWarnings(empty)).toEqual(['имя исполнителя', 'имя заказчика', 'сумма счёта', 'телефон для оплаты'])
+    expect(invoiceDownloadWarnings({ ...empty, seller: { ...empty.seller, paymentMethod: 'cash' } })).toEqual([
+      'имя исполнителя',
+      'имя заказчика',
+      'сумма счёта',
+    ])
+    expect(invoiceDownloadWarnings({ ...empty, seller: { ...empty.seller, paymentMethod: 'bank' } })).toEqual([
+      'имя исполнителя',
+      'имя заказчика',
+      'сумма счёта',
+    ])
   })
 
   it('validates optional 9-digit KPP', () => {
