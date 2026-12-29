@@ -182,9 +182,9 @@ export function StatusSelect({ value, onChange }: { value: SellerProfile['status
   )
 }
 
-export function InnInput({ value, onChange, span2 }: { value: string; onChange: (v: string) => void; span2?: boolean }) {
+export function InnInput({ value, onChange, span2, emptyHint }: { value: string; onChange: (v: string) => void; span2?: boolean; emptyHint?: string }) {
   return (
-    <Field label="ИНН" hint={innHint(value)} span2={span2}>
+    <Field label="ИНН" hint={innHint(value) ?? emptyHint} span2={span2}>
       <TextInput value={value} onChange={(e) => onChange(e.target.value)} placeholder="10 или 12 цифр" inputMode="numeric" />
     </Field>
   )
@@ -317,13 +317,13 @@ export function ClientFields({
           <TextInput
             value={client.name}
             onChange={(e) => patch({ name: e.target.value })}
-            placeholder="Название организации или ФИО"
+            placeholder="ФИО или название компании"
           />
         </Field>
-        <InnInput value={client.inn} onChange={(inn) => patch({ inn })} span2 />
       </div>
-      <More label="Адрес заказчика">
+      <More label="ИНН и адрес заказчика" forceOpen={Boolean(client.inn.trim())}>
         <div className="form-grid">
+          <InnInput value={client.inn} onChange={(inn) => patch({ inn })} span2 emptyHint="Для физлица можно не указывать" />
           <Field label="Адрес" span2>
             <TextInput value={client.address} onChange={(e) => patch({ address: e.target.value })} placeholder="Город, улица, дом" />
           </Field>
