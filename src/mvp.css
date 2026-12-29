@@ -199,7 +199,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .mvp-tool-header { align-items: flex-end; gap: 8px 20px; margin-bottom: 20px; }
 .mvp-tool-header h1 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); margin-bottom: 4px; }
 .mvp-tool-header .lead { color: var(--muted); font-size: 1rem; }
-.mvp-tool-links { display: flex; gap: 18px; }
+.mvp-tool-links { display: flex; flex-wrap: wrap; gap: 4px 18px; max-width: 100%; }
 
 .mvp-generator .form-stack { gap: 14px; }
 .mvp-step { border-radius: var(--radius-lg); box-shadow: none; }

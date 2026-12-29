@@ -825,6 +825,14 @@ h3 {
   padding: 11px 14px;
 }
 
+.field-note {
+  display: block;
+  margin-top: 6px;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .hint {
   display: block;
   margin-top: 6px;

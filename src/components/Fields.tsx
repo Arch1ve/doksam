@@ -3,11 +3,13 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 export function Field({
   label,
   hint,
+  note,
   span2,
   children,
 }: {
   label: string
   hint?: string | null
+  note?: string | null
   span2?: boolean
   children: ReactNode
 }) {
@@ -15,7 +17,7 @@ export function Field({
     <label className={`field${span2 ? ' span-2' : ''}`}>
       <span>{label}</span>
       {children}
-      {hint ? <em className="hint">{hint}</em> : null}
+      {hint ? <em className="hint">{hint}</em> : note ? <em className="field-note">{note}</em> : null}
     </label>
   )
 }

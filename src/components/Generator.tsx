@@ -184,7 +184,7 @@ export function StatusSelect({ value, onChange }: { value: SellerProfile['status
 
 export function InnInput({ value, onChange, span2, emptyHint }: { value: string; onChange: (v: string) => void; span2?: boolean; emptyHint?: string }) {
   return (
-    <Field label="ИНН" hint={innHint(value) ?? emptyHint} span2={span2}>
+    <Field label="ИНН" hint={innHint(value)} note={value.trim() ? null : emptyHint} span2={span2}>
       <TextInput value={value} onChange={(e) => onChange(e.target.value)} placeholder="10 или 12 цифр" inputMode="numeric" />
     </Field>
   )
