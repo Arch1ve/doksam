@@ -283,8 +283,7 @@ export function QrPage() {
         </p>
         <p>
           Если нужен не только QR, но и полноценный счёт с позициями и суммой прописью, перейдите в{' '}
-          <Link to="/schet/">генератор счёта на оплату</Link>. Подробнее о полях строки ST00012 читайте в гайде{' '}
-          <Link to="/qr-kod-dlya-oplaty-gost/">«QR-код для оплаты по ГОСТ ST00012»</Link>.
+          <Link to="/schet/">генератор счёта на оплату</Link>.
         </p>
         {pages.qr.howTo ? (
           <ol className="qr-steps">

@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { guides } from '../content/guides'
 
 const docItems = [
   { to: '/schet/', label: 'Счёт' },
@@ -12,7 +11,6 @@ const docItems = [
 const usefulItems = [
   { to: '/qr-kod-po-rekvizitam/', label: 'QR-код' },
   { to: '/kalkulyator-npd/', label: 'Калькулятор НПД' },
-  { to: '/spravochnik/', label: 'Справочник' },
 ]
 
 const generatorPaths = ['/schet', '/akt', '/dogovor', '/raspiska']
@@ -123,16 +121,6 @@ export function Layout({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <details className="mvp-footer-guides">
-            <summary>Статьи и образцы документов</summary>
-            <ul>
-              {guides.map((guide) => (
-                <li key={guide.slug}>
-                  <Link to={`/${guide.slug}/`}>{guide.short}</Link>
-                </li>
-              ))}
-            </ul>
-          </details>
           <div className="footer-meta">
             <span>© ДокСам</span>
             <span>·</span>

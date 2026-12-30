@@ -14,7 +14,7 @@ describe('simplified MVP', () => {
 
   it('keeps links to every tool on the home page', () => {
     const html = renderRoute('/')
-    for (const path of ['/schet/', '/akt/', '/dogovor/', '/raspiska/', '/kalkulyator-npd/', '/spravochnik/']) {
+    for (const path of ['/schet/', '/akt/', '/dogovor/', '/raspiska/', '/kalkulyator-npd/', '/qr-kod-po-rekvizitam/']) {
       expect(html).toContain(`href="${path}"`)
     }
   })
@@ -60,7 +60,7 @@ describe('simplified MVP', () => {
   it('renders the standalone QR generator and links to it from invoice and guide', () => {
     const qrHtml = renderRoute('/qr-kod-po-rekvizitam/')
     expect(qrHtml).toContain('QR-код для оплаты по реквизитам')
-    expect(qrHtml).toContain('href="/qr-kod-dlya-oplaty-gost/"')
+    expect(qrHtml).not.toContain('href="/qr-kod-dlya-oplaty-gost/"')
     expect(qrHtml).toContain('href="/schet/"')
     expect(renderRoute('/schet/')).toContain('href="/qr-kod-po-rekvizitam/"')
     expect(renderRoute('/qr-kod-dlya-oplaty-gost/')).toContain('href="/qr-kod-po-rekvizitam/"')

@@ -18,43 +18,16 @@ const toolSlug: Record<string, string> = {
   '/qr-kod-po-rekvizitam/': 'qr',
 }
 
-const guidesByTool: Record<string, Array<{ to: string; label: string }>> = {
-  '/schet/': [
-    { to: '/obrazec-scheta-samozanyatogo/', label: 'Образец счёта 2026' },
-    { to: '/kak-vystavit-schet-ooo/', label: 'Как выставить счёт ООО' },
-    { to: '/qr-kod-po-rekvizitam/', label: 'Генератор QR-кода' },
-    { to: '/qr-kod-dlya-oplaty-gost/', label: 'QR-код ГОСТ ST00012' },
-    { to: '/schet-oferta-samozanyatogo/', label: 'Счёт-оферта без договора' },
-  ],
-  '/akt/': [
-    { to: '/obrazec-akta-samozanyatogo/', label: 'Образец акта самозанятого' },
-    { to: '/kak-vystavit-schet-ooo/', label: 'Как выставить счёт ООО' },
-  ],
-  '/dogovor/': [
-    { to: '/obrazec-dogovora-samozanyatogo/', label: 'Образец договора ГПХ' },
-    { to: '/kak-vystavit-schet-ooo/', label: 'Работа с ООО и ИП' },
-  ],
-  '/raspiska/': [
-    { to: '/obrazec-dogovora-samozanyatogo/', label: 'Образец договора ГПХ' },
-    { to: '/limit-dohoda-samozanyatogo/', label: 'Налоги 4%/6% и лимит' },
-  ],
-  '/qr-kod-po-rekvizitam/': [
-    { to: '/qr-kod-dlya-oplaty-gost/', label: 'Формат QR ГОСТ ST00012' },
-    { to: '/obrazec-scheta-samozanyatogo/', label: 'Образец счёта 2026' },
-  ],
-  '/kalkulyator-npd/': [
-    { to: '/limit-dohoda-samozanyatogo/', label: 'Лимит 2,4 млн ₽ и вычет' },
-    { to: '/kak-annulirovat-chek-samozanyatogo/', label: 'Как аннулировать чек' },
-    { to: '/kak-vystavit-schet-ooo/', label: 'Как выставить счёт ООО' },
-  ],
+const usefulByTool: Record<string, Array<{ to: string; label: string }>> = {
+  '/schet/': [{ to: '/qr-kod-po-rekvizitam/', label: 'Генератор QR-кода' }],
 }
 
 export function Related({ current }: { current: string }) {
   const normalized = current.endsWith('/') ? current : `${current}/`
-  const guideLinks = guidesByTool[normalized] ?? []
+  const usefulLinks = usefulByTool[normalized] ?? []
 
   return (
-    <section className="related-wrap no-print" aria-label="Другие инструменты и образцы">
+    <section className="related-wrap no-print" aria-label="Другие инструменты">
       <div className="related-group">
         <span className="related-label">{normalized === '/kalkulyator-npd/' || normalized === '/qr-kod-po-rekvizitam/' ? 'Документы' : 'Другие документы'}</span>
         <nav className="related" aria-label="Другие генераторы">
@@ -76,7 +49,7 @@ export function Related({ current }: { current: string }) {
             ))}
         </nav>
       </div>
-      {guideLinks.length ? (
+      {normalized !== '/kalkulyator-npd/' || usefulLinks.length ? (
         <div className="related-group">
           <span className="related-label">Полезное</span>
           <nav className="related" aria-label="Полезное">
@@ -85,14 +58,11 @@ export function Related({ current }: { current: string }) {
                 Калькулятор налога НПД
               </Link>
             ) : null}
-            {guideLinks.map((item) => (
+            {usefulLinks.map((item) => (
               <Link key={item.to} className="chip-link chip-link-muted" to={item.to}>
                 {item.label}
               </Link>
             ))}
-            <Link className="chip-link chip-link-muted" to="/spravochnik/">
-              Весь справочник →
-            </Link>
           </nav>
         </div>
       ) : null}

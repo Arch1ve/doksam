@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { Faq } from '../components/Faq'
-import { guides } from '../content/guides'
 import { usePageSeo } from '../hooks/usePageSeo'
 import { pages } from '../seo'
 
@@ -99,7 +98,6 @@ export function HomePage() {
           <span className="mvp-useful-label">Полезное:</span>
           <Link to="/qr-kod-po-rekvizitam/">QR-код по реквизитам</Link>
           <Link to="/kalkulyator-npd/">Калькулятор налога НПД</Link>
-          <Link to="/spravochnik/">Справочник</Link>
         </div>
       </section>
 
@@ -121,13 +119,6 @@ export function HomePage() {
             только на вашем устройстве. Шаблоны носят справочный характер: перед подписанием договора проверьте условия
             под свою ситуацию.
           </p>
-          <ul>
-            {guides.map((guide) => (
-              <li key={guide.slug}>
-                <Link to={`/${guide.slug}/`}>{guide.short}</Link> — {guide.lead}
-              </li>
-            ))}
-          </ul>
         </div>
       </details>
     </div>

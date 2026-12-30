@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { absoluteUrl, buildJsonLd, getAllSeoPages, normalizePath } from './seo'
 import { renderRoute } from './entry-server'
+import { guides } from './content/guides'
 
 describe('SEO route manifest & Schema.org JSON-LD', () => {
   const allPages = getAllSeoPages()
@@ -52,7 +53,47 @@ describe('SEO route manifest & Schema.org JSON-LD', () => {
       expect(html.length).toBeGreaterThan(500)
       expect(html).toContain('<h1')
       expect(html).toContain('</main>')
-      expect(html).toContain('href="/spravochnik/"')
+    }
+  })
+
+  it('keeps article links out of the home, tool and privacy pages and the shared navigation', () => {
+    const articlePaths = ['/spravochnik/', ...guides.map((guide) => '/' + guide.slug + '/'), '/dogovor-gph-s-samozanyatym/']
+    for (const page of allPages) {
+      const html = renderRoute(page.path)
+      const shared = [
+        html.match(/<header[\s\S]*?<\/header>/)?.[0] ?? '',
+        html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? '',
+      ]
+      for (const part of shared) {
+        expect(part.length, page.path).toBeGreaterThan(0)
+        for (const path of articlePaths) {
+          expect(part, page.path).not.toContain('href="' + path + '"')
+        }
+        for (const tool of ['/schet/', '/akt/', '/dogovor/', '/raspiska/', '/qr-kod-po-rekvizitam/', '/kalkulyator-npd/']) {
+          expect(part, page.path).toContain('href="' + tool + '"')
+        }
+      }
+      if (page.kind !== 'guide' && page.kind !== 'collection') {
+        for (const path of articlePaths) {
+          expect(html, page.path).not.toContain('href="' + path + '"')
+        }
+      }
+    }
+  })
+
+  it('keeps the directory and guides available with links to the tools', () => {
+    const directory = renderRoute('/spravochnik/')
+    for (const guide of guides) {
+      const path = '/' + guide.slug + '/'
+      expect(allPages.some((page) => page.path === path)).toBe(true)
+      expect(directory).toContain('href="' + path + '"')
+      const html = renderRoute(path)
+      const main = html.match(/<main[\s\S]*?<\/main>/)?.[0] ?? ''
+      expect(main, path).toContain('href="/spravochnik/"')
+      expect(guide.ctas.length, path).toBeGreaterThan(0)
+      for (const cta of guide.ctas) {
+        expect(main, path).toContain('href="' + cta.to + '"')
+      }
     }
   })
 })
