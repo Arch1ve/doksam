@@ -205,7 +205,13 @@ export function ContractPage() {
             </div>
             <div className="preview-body">
               <p>
-                <strong>{data.client.name || 'Заказчик'}</strong> (далее — Заказчик) и{' '}
+                <strong>{data.client.name || 'Заказчик'}</strong>{' '}
+                {(data.client.inn || data.client.address) && (
+                  <>
+                    ({[data.client.inn && `ИНН ${data.client.inn}`, data.client.address].filter(Boolean).join(', ')}){' '}
+                  </>
+                )}
+                (далее — Заказчик) и{' '}
                 <strong>{data.contractor.name || 'Исполнитель'}</strong> ({statusLabel(data.contractor.status)}, ИНН{' '}
                 {data.contractor.inn || '—'}, далее — Исполнитель) заключили настоящий договор о нижеследующем.
               </p>

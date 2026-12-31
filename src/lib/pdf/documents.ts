@@ -33,6 +33,11 @@ function sellerLines(data: InvoiceData['seller']): string[] {
   ].filter(Boolean)
 }
 
+function clientAddress(address: string | undefined): string {
+  const value = (address || '').trim().replace(/\.+$/, '').trim()
+  return value ? `, адрес: ${value}` : ''
+}
+
 function wrapName(ctx: DrawContext, text: string): string[] {
   return wrapText(text, ctx.fonts.regular, 8, 150)
 }
@@ -201,7 +206,7 @@ export async function buildActPdf(data: ActData): Promise<Uint8Array> {
   )
   drawText(
     ctx,
-    `Заказчик: ${data.client.name || '—'}${data.client.inn ? `, ИНН ${data.client.inn}` : ''}.`,
+    `Заказчик: ${data.client.name || '—'}${data.client.inn ? `, ИНН ${data.client.inn}` : ''}${clientAddress(data.client.address)}.`,
     { size: 10 },
   )
   ctx.y -= 6
@@ -244,7 +249,7 @@ export async function buildContractPdf(data: ContractData): Promise<Uint8Array> 
   ctx.y -= 8
 
   const contractor = `${data.contractor.name || '________________'}, ${statusLabel(data.contractor.status)}${data.contractor.inn ? `, ИНН ${data.contractor.inn}` : ''}`
-  const client = `${data.client.name || '________________'}${data.client.inn ? `, ИНН ${data.client.inn}` : ''}`
+  const client = `${data.client.name || '________________'}${data.client.inn ? `, ИНН ${data.client.inn}` : ''}${clientAddress(data.client.address)}`
 
   const clauses = [
     `1. Стороны. ${contractor}, именуемый далее «Исполнитель», и ${client}, именуемый далее «Заказчик», заключили настоящий договор о нижеследующем.`,
