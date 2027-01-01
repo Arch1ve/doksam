@@ -596,3 +596,43 @@ a:focus-visible, button:focus-visible, summary:focus-visible {
 .qr-steps li + li {
   margin-top: 6px;
 }
+
+.mvp-generator .field.field-missing > span {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.mvp-generator .field.field-missing input,
+.mvp-generator .field.field-missing textarea,
+.mvp-generator .mvp-add.field-missing {
+  border-color: #d97706;
+  background: #fffbeb;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.22);
+}
+
+.preview-modal-warning {
+  padding: 0 20px;
+}
+
+.preview-modal-warning .download-warning {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .preview-modal-warning {
+    padding: 0 12px;
+  }
+}
+
+@media (min-width: 1025px) {
+  .download-warning-mobile.download-warning-floating {
+    display: block;
+    position: fixed;
+    right: max(20px, calc((100vw - 1080px) / 2));
+    bottom: 20px;
+    width: 420px;
+    z-index: 36;
+    margin: 0;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  }
+}

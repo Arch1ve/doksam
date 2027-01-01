@@ -126,10 +126,10 @@ export function ContractPage() {
 
           <Step n={2} title="Работа и оплата" done={Boolean(data.subject.trim()) && data.price > 0}>
             <div className="form-grid">
-              <Field label="Что делаем" span2>
+              <Field label="Что делаем" span2 check="subject">
                 <TextInput value={data.subject} onChange={(e) => setData({ ...data, subject: e.target.value })} placeholder="Наименование выполняемых работ или услуг" />
               </Field>
-              <Field label="Стоимость, ₽" span2>
+              <Field label="Стоимость, ₽" span2 check="price">
                 <TextInput
                   type="number"
                   min="0"

@@ -54,7 +54,7 @@ function ItemRow({
               <Field label="Ед.">
                 <TextInput value={item.unit} onChange={(event) => { setDetailed(true); onUpdate({ unit: event.target.value }) }} placeholder="усл." />
               </Field>
-              <Field label="Кол-во">
+              <Field label="Кол-во" check={index === 0 && item.price > 0 && !(item.quantity > 0) ? 'items' : undefined}>
                 <TextInput
                   type="number"
                   min="0"
@@ -70,7 +70,7 @@ function ItemRow({
               </Field>
             </>
           ) : null}
-          <Field label={showDetails ? 'Цена, ₽' : 'Сумма, ₽'}>
+          <Field label={showDetails ? 'Цена, ₽' : 'Сумма, ₽'} check={index === 0 && !(item.price > 0 && !(item.quantity > 0)) ? 'items' : undefined}>
             <TextInput
               type="number"
               min="0"
@@ -120,7 +120,7 @@ export function LineItemsEditor({
           onRemove={() => onChange(items.filter((row) => row.id !== item.id))}
         />
       ))}
-      <button type="button" className="link-btn mvp-add" onClick={() => onChange([...items, emptyItem()])}>
+      <button type="button" className="link-btn mvp-add" data-check={items.length === 0 ? 'items' : undefined} onClick={() => onChange([...items, emptyItem()])}>
         + Ещё услуга
       </button>
     </div>

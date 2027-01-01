@@ -86,7 +86,10 @@ export function InvoicePage() {
     }
   }, [previewOpen])
   const downloadWarnings = invoiceDownloadWarnings(data)
-  const downloadConfirm = useDownloadConfirm(downloadWarnings, () => track('validation-error-schet'))
+  const downloadConfirm = useDownloadConfirm(downloadWarnings, () => {
+    track('validation-error-schet')
+    setPreviewOpen(false)
+  })
   const formStart = useFormStart('schet')
   const total = useMemo(() => itemsTotal(data.items), [data.items])
   const qrInput = {
@@ -373,7 +376,7 @@ export function InvoicePage() {
                 </div>
                 {paymentMethod === 'phone' ? (
                   <div className="form-grid">
-                    <Field label="Телефон" hint={phoneHint(seller.phone)}>
+                    <Field label="Телефон" hint={phoneHint(seller.phone)} check="phone">
                       <TextInput value={seller.phone} onChange={(e) => patchSeller({ phone: e.target.value })} placeholder="+7 (900) 000-00-00" inputMode="tel" />
                     </Field>
                     <Field label="Банк">
@@ -522,10 +525,12 @@ export function InvoicePage() {
             </div>
             <div className="preview-modal-body">
               {invoiceSheet}
-              {downloadConfirm.show ? (
-                <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />
-              ) : null}
             </div>
+            {downloadConfirm.show ? (
+              <div className="preview-modal-warning">
+                <DownloadWarning warnings={downloadWarnings} busy={busy} placement="summary" onConfirm={confirmAnyway} />
+              </div>
+            ) : null}
             <div className="preview-modal-foot">
               <button type="button" className="btn-ghost" onClick={() => setPreviewOpen(false)}>
                 Закрыть

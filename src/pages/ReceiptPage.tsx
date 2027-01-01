@@ -103,7 +103,7 @@ export function ReceiptPage() {
         <div className="form-stack no-print ym-hide-content" key={formKey} {...formStart}>
           <Step n={1} title="От кого получили деньги" done={Boolean(data.payerName.trim())}>
             <div className="form-grid">
-              <Field label="ФИО плательщика" span2>
+              <Field label="ФИО плательщика" span2 check="payer">
                 <TextInput value={data.payerName} onChange={(e) => setData({ ...data, payerName: e.target.value })} placeholder="ФИО или название организации" />
               </Field>
             </div>
@@ -116,7 +116,7 @@ export function ReceiptPage() {
 
           <Step n={2} title="Сумма и назначение" done={data.amount > 0}>
             <div className="form-grid">
-              <Field label="Сумма, ₽" span2>
+              <Field label="Сумма, ₽" span2 check="amount">
                 <TextInput
                   type="number"
                   min="0"

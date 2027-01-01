@@ -242,7 +242,10 @@ export function MyDetails({
       }
     >
       {showSummary ? (
-        <div className="mvp-saved">
+        <div
+          className="mvp-saved"
+          data-hidden-check={withBank && resolvePaymentMethod(seller) === 'phone' && !seller.phone.trim() ? 'phone' : undefined}
+        >
           <strong>{seller.name}</strong>
           <span>{[seller.inn && `ИНН ${seller.inn}`, withStatus && statusShort(seller.status)].filter(Boolean).join(' · ')}</span>
           {withBank ? (() => {
@@ -266,7 +269,7 @@ export function MyDetails({
       ) : (
         <>
           <div className="form-grid">
-            <Field label="ФИО" span2>
+            <Field label="ФИО" span2 check="seller">
               <TextInput
                 value={seller.name}
                 onChange={(e) => onChange({ name: e.target.value })}
@@ -327,7 +330,7 @@ export function ClientFields({
             </SelectInput>
           </Field>
         ) : null}
-        <Field label="Название или ФИО" span2>
+        <Field label="Название или ФИО" span2 check="client">
           <TextInput
             value={client.name}
             onChange={(e) => patch({ name: e.target.value })}
