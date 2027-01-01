@@ -237,7 +237,7 @@ export function ActPage() {
                 <strong>Исполнитель</strong>
                 <div>{data.contractor.name || '—'}</div>
                 <div className="preview-muted">
-                  {[data.contractor.inn && `ИНН ${data.contractor.inn}`, statusLabel(data.contractor.status)]
+                  {[data.contractor.inn && `ИНН ${data.contractor.inn}`, statusLabel(data.contractor.status), (data.contractor.address || '').trim()]
                     .filter(Boolean)
                     .join(' · ')}
                 </div>

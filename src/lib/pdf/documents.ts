@@ -38,6 +38,45 @@ function clientAddress(address: string | undefined): string {
   return value ? `, адрес: ${value}` : ''
 }
 
+function drawPartySignatures(ctx: DrawContext, contractor: string, client: string): void {
+  const size = 9
+  const lineHeight = 12
+  const columns = [
+    { x: MARGIN, width: 330 - MARGIN - 16, title: 'Исполнитель', name: contractor },
+    { x: 330, width: A4.width - MARGIN - 330, title: 'Заказчик', name: client },
+  ].map((column) => ({
+    ...column,
+    lines: wrapText(
+      '________________ / ' + ((column.name || '').trim() || 'подпись'),
+      ctx.fonts.regular,
+      size,
+      column.width,
+    ),
+  }))
+  const count = Math.max(...columns.map((column) => column.lines.length))
+  ensureSpace(ctx, 70 + (count - 1) * lineHeight)
+  for (const column of columns) {
+    ctx.page.drawText(column.title, { x: column.x, y: ctx.y, size: 10, font: ctx.fonts.bold, color: ink })
+  }
+  ctx.y -= 28
+  for (let index = 0; index < count; index += 1) {
+    if (index > 0) {
+      if (ctx.y - 2 * lineHeight < MARGIN) {
+        ctx.page = ctx.pdf.addPage([A4.width, A4.height])
+        ctx.y = A4.height - MARGIN - size
+      } else {
+        ctx.y -= lineHeight
+      }
+    }
+    for (const column of columns) {
+      const text = column.lines[index]
+      if (text) {
+        ctx.page.drawText(text, { x: column.x, y: ctx.y, size, font: ctx.fonts.regular, color: muted })
+      }
+    }
+  }
+}
+
 function wrapName(ctx: DrawContext, text: string): string[] {
   return wrapText(text, ctx.fonts.regular, 8, 150)
 }
@@ -201,7 +240,7 @@ export async function buildActPdf(data: ActData): Promise<Uint8Array> {
 
   drawText(
     ctx,
-    `Исполнитель: ${data.contractor.name || '—'}, ${statusLabel(data.contractor.status)}${data.contractor.inn ? `, ИНН ${data.contractor.inn}` : ''}.`,
+    `Исполнитель: ${data.contractor.name || '—'}, ${statusLabel(data.contractor.status)}${data.contractor.inn ? `, ИНН ${data.contractor.inn}` : ''}${clientAddress(data.contractor.address)}.`,
     { size: 10 },
   )
   drawText(
@@ -229,12 +268,7 @@ export async function buildActPdf(data: ActData): Promise<Uint8Array> {
   if (data.notes.trim()) drawText(ctx, `Примечание: ${data.notes.trim()}`, { size: 9 })
 
   ctx.y -= 24
-  ensureSpace(ctx, 70)
-  ctx.page.drawText('Исполнитель', { x: MARGIN, y: ctx.y, size: 10, font: fonts.bold, color: ink })
-  ctx.page.drawText('Заказчик', { x: 330, y: ctx.y, size: 10, font: fonts.bold, color: ink })
-  ctx.y -= 28
-  ctx.page.drawText('________________ / подпись', { x: MARGIN, y: ctx.y, size: 9, font: fonts.regular, color: muted })
-  ctx.page.drawText('________________ / подпись', { x: 330, y: ctx.y, size: 9, font: fonts.regular, color: muted })
+  drawPartySignatures(ctx, data.contractor.name, data.client.name)
   pdf.setTitle(`Акт ${data.number}`)
   return pdf.save()
 }
@@ -248,7 +282,7 @@ export async function buildContractPdf(data: ContractData): Promise<Uint8Array> 
   if (data.city) drawText(ctx, data.city, { size: 10, color: muted })
   ctx.y -= 8
 
-  const contractor = `${data.contractor.name || '________________'}, ${statusLabel(data.contractor.status)}${data.contractor.inn ? `, ИНН ${data.contractor.inn}` : ''}`
+  const contractor = `${data.contractor.name || '________________'}, ${statusLabel(data.contractor.status)}${data.contractor.inn ? `, ИНН ${data.contractor.inn}` : ''}${clientAddress(data.contractor.address)}`
   const client = `${data.client.name || '________________'}${data.client.inn ? `, ИНН ${data.client.inn}` : ''}${clientAddress(data.client.address)}`
 
   const clauses = [
@@ -279,12 +313,7 @@ export async function buildContractPdf(data: ContractData): Promise<Uint8Array> 
   drawKeyValue(ctx, 'К/с', data.contractor.corrAccount)
 
   ctx.y -= 16
-  ensureSpace(ctx, 70)
-  ctx.page.drawText('Исполнитель', { x: MARGIN, y: ctx.y, size: 10, font: fonts.bold, color: ink })
-  ctx.page.drawText('Заказчик', { x: 330, y: ctx.y, size: 10, font: fonts.bold, color: ink })
-  ctx.y -= 28
-  ctx.page.drawText('________________ / подпись', { x: MARGIN, y: ctx.y, size: 9, font: fonts.regular, color: muted })
-  ctx.page.drawText('________________ / подпись', { x: 330, y: ctx.y, size: 9, font: fonts.regular, color: muted })
+  drawPartySignatures(ctx, data.contractor.name, data.client.name)
 
   ctx.y -= 28
   drawText(
@@ -309,7 +338,7 @@ export async function buildReceiptPdf(data: ReceiptData): Promise<Uint8Array> {
 
   drawText(
     ctx,
-    `Я, ${data.receiver.name || '________________'}, ${statusLabel(data.receiver.status)}${data.receiver.inn ? `, ИНН ${data.receiver.inn}` : ''}, получил(а) от ${data.payerName || '________________'}${data.payerPassport ? `, паспорт ${data.payerPassport}` : ''} денежные средства в размере ${formatMoney(data.amount)} ₽ (${rublesInWords(data.amount)}).`,
+    `Я, ${data.receiver.name || '________________'}, ${statusLabel(data.receiver.status)}${data.receiver.inn ? `, ИНН ${data.receiver.inn}` : ''}${clientAddress(data.receiver.address)}, получил(а) от ${data.payerName || '________________'}${data.payerPassport ? `, паспорт ${data.payerPassport}` : ''} денежные средства в размере ${formatMoney(data.amount)} ₽ (${rublesInWords(data.amount)}).`,
     { size: 11, lineHeight: 15 },
   )
   ctx.y -= 8

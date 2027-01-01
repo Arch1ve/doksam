@@ -217,6 +217,18 @@ export function InvoicePage() {
                     .filter(Boolean)
                     .join(' · ')}
                 </div>
+                {(data.seller.address || '').trim() ? (
+                  <div className="preview-muted" style={{ overflowWrap: 'anywhere' }}>{data.seller.address.trim()}</div>
+                ) : null}
+                {(paymentMethod !== 'phone' && data.seller.phone.trim()) || data.seller.email.trim() ? (
+                  <div className="preview-muted" style={{ overflowWrap: 'anywhere' }}>
+                    {paymentMethod !== 'phone' && data.seller.phone.trim() ? (
+                      <span className="preview-phone">{nonBreakingPhone(data.seller.phone)}</span>
+                    ) : null}
+                    {paymentMethod !== 'phone' && data.seller.phone.trim() && data.seller.email.trim() ? ' · ' : null}
+                    {data.seller.email.trim()}
+                  </div>
+                ) : null}
                 {paymentMethod === 'bank' ? (
                   data.seller.bankName || data.seller.bik || data.seller.account || data.seller.corrAccount ? (
                     <div className="preview-muted">

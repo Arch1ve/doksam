@@ -179,7 +179,7 @@ export function ReceiptPage() {
             <div className="preview-body">
               <p>
                 Я, <strong>{data.receiver.name || '—'}</strong>
-                {data.receiver.inn ? `, ИНН ${data.receiver.inn}` : ''}, получил(а) от{' '}
+                {data.receiver.inn ? `, ИНН ${data.receiver.inn}` : ''}{(data.receiver.address || '').trim() ? ', адрес: ' + data.receiver.address.trim() : ''}, получил(а) от{' '}
                 <strong>{data.payerName || '—'}</strong>
                 {data.payerPassport ? ` (${data.payerPassport})` : ''} денежные средства в сумме{' '}
                 <strong className="num">{formatMoney(data.amount)} ₽</strong> ({rublesInWords(data.amount)}).

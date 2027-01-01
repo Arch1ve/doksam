@@ -213,7 +213,7 @@ export function ContractPage() {
                 )}
                 (далее — Заказчик) и{' '}
                 <strong>{data.contractor.name || 'Исполнитель'}</strong> ({statusLabel(data.contractor.status)}, ИНН{' '}
-                {data.contractor.inn || '—'}, далее — Исполнитель) заключили настоящий договор о нижеследующем.
+                {data.contractor.inn || '—'}{(data.contractor.address || '').trim() ? ', адрес: ' + data.contractor.address.trim() : ''}, далее — Исполнитель) заключили настоящий договор о нижеследующем.
               </p>
               <p>
                 <strong>1. Предмет договора.</strong> Исполнитель обязуется оказать услуги:{' '}

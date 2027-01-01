@@ -11,13 +11,18 @@ function pdfText(bytes: Uint8Array): string {
     .replace(/\s+/g, ' ')
 }
 
-async function customerDocuments(address: string, inn = '7707083893'): Promise<Record<string, string>> {
+async function customerDocuments(address: string, inn = '7707083893', contractorAddress?: string): Promise<Record<string, string>> {
   const inv = sampleInvoice('СЧ-0010')
   const act = invoiceToAct(inv, 'А-0001')
   const contract = sampleContract('Д-0001')
   act.client = { ...act.client, address, inn }
   contract.client = { ...contract.client, address, inn }
   inv.buyer = { ...inv.buyer, address, inn }
+  if (contractorAddress !== undefined) {
+    act.contractor = { ...act.contractor, address: contractorAddress }
+    contract.contractor = { ...contract.contractor, address: contractorAddress }
+    inv.seller = { ...inv.seller, address: contractorAddress }
+  }
   return {
     act: pdfText(await buildActPdf(act)),
     contract: pdfText(await buildContractPdf(contract)),
@@ -58,7 +63,7 @@ describe('customer address in acts and contracts', () => {
   })
 
   it('omits an empty customer address', async () => {
-    const docs = await customerDocuments('   ')
+    const docs = await customerDocuments('   ', '7707083893', '')
     for (const text of Object.values(docs)) {
       expect(text).not.toContain('адрес:')
     }
